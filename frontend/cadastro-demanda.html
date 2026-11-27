@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -5,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Cadastro de Demanda</title>
+    <title>Cadastro de Demanda | Sistema de Demandas</title>
 
     <!-- Autor: Julia Guarnieri -->
     <link rel="stylesheet" href="css/style.css">
@@ -21,7 +22,6 @@
         </div>
 
         <nav class="menu">
-            <a href="login.html">Login</a>
             <a href="dashboard.html">Dashboard</a>
             <a href="demandas.html">Demandas</a>
             <a href="cadastro-demanda.html">Nova Demanda</a>
@@ -29,18 +29,16 @@
 
     </header>
 
-
     <main class="conteudo">
 
         <section class="formulario-demanda">
 
-            <h2>Cadastro de Demanda</h2>
+            <h2 id="titulo-pagina">Cadastro de Demanda</h2>
 
             <p class="descricao-pagina">
-                Preencha as informações da nova demanda.
+                Preencha as informações para registrar uma nova demanda no sistema.
             </p>
 
-            <!-- Mensagem de erro ou sucesso -->
             <p
                 id="mensagem-cadastro"
                 role="status"
@@ -48,221 +46,136 @@
                 hidden
             ></p>
 
-
             <form id="form-cadastro-demanda">
 
                 <!-- TÍTULO -->
                 <div class="campo">
 
-                    <label for="titulo">
-                        Título da demanda
-                    </label>
+                    <label for="titulo">Título da demanda</label>
 
                     <input
                         type="text"
                         id="titulo"
                         name="titulo"
                         placeholder="Digite o título da demanda"
+                        maxlength="150"
                         required
                     >
 
                 </div>
 
-
                 <!-- DESCRIÇÃO -->
                 <div class="campo">
 
-                    <label for="descricao">
-                        Descrição
-                    </label>
+                    <label for="descricao">Descrição</label>
 
                     <textarea
                         id="descricao"
                         name="descricao"
                         rows="5"
-                        placeholder="Descreva a demanda"
+                        placeholder="Descreva detalhadamente a demanda"
                         required
                     ></textarea>
 
                 </div>
-
 
                 <!-- TIPO E PROJETO -->
                 <div class="linha-campos">
 
                     <div class="campo">
 
-                        <label for="tipo">
-                            Tipo da demanda
-                        </label>
+                        <label for="tipo">Tipo da demanda</label>
 
-                        <select
-                            id="tipo"
-                            name="tipo"
-                            required
-                        >
-                            <option value="">
-                                Selecione
-                            </option>
-
-                            <option value="Tarefa">
-                                Tarefa
-                            </option>
-
-                            <option value="Defeito">
-                                Defeito
-                            </option>
-
-                            <option value="Melhoria">
-                                Melhoria
-                            </option>
-
-                            <option value="Documentação">
-                                Documentação
-                            </option>
+                        <select id="tipo" name="tipo" required>
+                            <option value="">Selecione o tipo</option>
+                            <option value="Tarefa">Tarefa</option>
+                            <option value="Defeito">Defeito</option>
+                            <option value="Melhoria">Melhoria</option>
+                            <option value="Documentação">Documentação</option>
                         </select>
 
                     </div>
 
-
                     <div class="campo">
 
-                        <label for="projeto">
-                            Projeto associado
-                        </label>
+                        <label for="projeto">Projeto associado</label>
 
-                        <select
-                            id="projeto"
-                            name="projeto"
-                            required
-                        >
-                            <option value="">
-                                Selecione
-                            </option>
-
-                            <option value="1">
-                                Sistema de Demandas
-                            </option>
-
-                            <option value="2">
-                                Portal Acadêmico
-                            </option>
+                        <select id="projeto" name="projeto" required>
+                            <option value="">Carregando projetos...</option>
                         </select>
 
                     </div>
 
                 </div>
-
 
                 <!-- PRIORIDADE E RESPONSÁVEL -->
                 <div class="linha-campos">
 
                     <div class="campo">
 
-                        <label for="prioridade">
-                            Prioridade
-                        </label>
+                        <label for="prioridade">Prioridade</label>
 
-                        <select
-                            id="prioridade"
-                            name="prioridade"
-                            required
-                        >
-                            <option value="">
-                                Selecione
-                            </option>
-
-                            <option value="Crítica">
-                                Crítica
-                            </option>
-
-                            <option value="Alta">
-                                Alta
-                            </option>
-
-                            <option value="Média">
-                                Média
-                            </option>
-
-                            <option value="Baixa">
-                                Baixa
-                            </option>
+                        <select id="prioridade" name="prioridade" required>
+                            <option value="">Selecione a prioridade</option>
+                            <option value="Crítica">Crítica</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Média">Média</option>
+                            <option value="Baixa">Baixa</option>
                         </select>
 
                     </div>
 
-
                     <div class="campo">
 
-                        <label for="responsavel">
-                            Responsável
-                        </label>
+                        <label for="responsavel">Responsável</label>
 
-                        <select
-                            id="responsavel"
-                            name="responsavel"
-                        >
-                            <option value="">
-                                Não definido
-                            </option>
-
-                            <option value="1">
-                                Administrador
-                            </option>
-
-                            <option value="2">
-                                João
-                            </option>
-
-                            <option value="3">
-                                Maria
-                            </option>
+                        <select id="responsavel" name="responsavel">
+                            <option value="">Não definido</option>
                         </select>
 
                     </div>
 
                 </div>
-
 
                 <!-- STATUS E PRAZO -->
                 <div class="linha-campos">
 
                     <div class="campo">
 
-                        <label for="status">
-                            Status
-                        </label>
+                        <label for="status">Status inicial</label>
 
                         <input
                             type="text"
                             id="status"
+                            name="status"
                             value="Aberta"
-                            disabled
+                            readonly
                         >
 
                         <small>
-                            Novas demandas iniciam com status Aberta.
+                            Toda nova demanda começa com status Aberta.
                         </small>
 
                     </div>
 
-
                     <div class="campo">
 
-                        <label for="prazo">
-                            Prazo de finalização
-                        </label>
+                        <label for="prazo">Prazo de finalização</label>
 
                         <input
                             type="date"
                             id="prazo"
                             name="prazo"
+                            required
                         >
+
+                        <small>
+                            Escolha uma data válida. Feriados nacionais não são permitidos.
+                        </small>
 
                     </div>
 
                 </div>
-
 
                 <!-- INFORMAÇÕES AUTOMÁTICAS -->
                 <div class="informacoes-automaticas">
@@ -277,7 +190,6 @@
 
                     </div>
 
-
                     <div class="informacao">
 
                         <span>Última atualização</span>
@@ -289,7 +201,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- BOTÕES -->
                 <div class="acoes-formulario">
@@ -317,10 +228,8 @@
 
     </main>
 
-
-    <!-- IMPORTANTE: carrega o JavaScript -->
-     <!-- Autenticação feita por PEdro Henrique Sanches -->
-     <script src="js/auth.js" defer></script>
+    <!-- Scripts -->
+    <script src="js/auth.js" defer></script>
     <script src="js/cadastro-demanda.js" defer></script>
 
 </body>

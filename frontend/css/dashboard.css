@@ -1,9 +1,12 @@
+
 /*
     Autor: Hyan Victor
     Arquivo: dashboard.css
     Tela: Dashboard
     Projeto Integrador II - Engenharia de Software - 2026
 */
+
+/* Título do dashboard */
 
 .titulo-dashboard {
     display: flex;
@@ -26,6 +29,8 @@
     color: #666;
 }
 
+/* Resumo das demandas */
+
 .resumo {
     display: flex;
     gap: 20px;
@@ -35,12 +40,14 @@
 .card {
     flex: 1;
     min-width: 0;
+
     display: flex;
     flex-direction: column;
     gap: 8px;
+
     padding: 20px;
     background-color: white;
-    border-radius: 10px;
+    border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -51,7 +58,10 @@
 
 .card strong {
     font-size: 28px;
+    color: #1f2937;
 }
+
+/* Mensagens */
 
 .mensagem-erro,
 .mensagem-status {
@@ -71,6 +81,8 @@
     font-size: 13px;
 }
 
+/* Organização dos painéis */
+
 .painel-dashboard {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
@@ -83,7 +95,7 @@
     min-width: 0;
     padding: 25px;
     background-color: white;
-    border-radius: 10px;
+    border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -95,6 +107,8 @@
 .bloco-prazos {
     margin-bottom: 25px;
 }
+
+/* Tabelas */
 
 .tabela-responsiva {
     width: 100%;
@@ -120,12 +134,14 @@
 }
 
 .bloco-dashboard tbody tr:nth-child(even) {
-    background-color: #f8fafc;
+    background-color: #f5f6fa;
 }
 
 .bloco-dashboard tbody tr:hover {
-    background-color: #eef2ff;
+    background-color: #f0f0f0;
 }
+
+/* Prioridades */
 
 .item-prioridade {
     display: flex;
@@ -147,6 +163,8 @@
     font-size: 18px;
 }
 
+/* Botões */
+
 .botoes-dashboard {
     display: flex;
     gap: 10px;
@@ -166,7 +184,7 @@
 #botao-sair {
     padding: 8px 12px;
     color: white;
-    background: transparent;
+    background-color: transparent;
     font-size: 16px;
 }
 
@@ -174,7 +192,10 @@
     background-color: rgba(255, 255, 255, 0.12);
 }
 
+/* Responsividade */
+
 @media (max-width: 900px) {
+
     .cabecalho {
         align-items: flex-start;
         flex-direction: column;
@@ -197,9 +218,11 @@
     .painel-dashboard {
         grid-template-columns: 1fr;
     }
+
 }
 
 @media (max-width: 600px) {
+
     .conteudo {
         width: 94%;
         margin: 24px auto;
@@ -222,4 +245,5 @@
     .botoes-dashboard {
         flex-direction: column;
     }
+
 }

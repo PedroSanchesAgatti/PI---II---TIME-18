@@ -1,63 +1,152 @@
+
 /*
     Rota do Dashboard
-    Projeto Integrador II - Reunião 4
+    Projeto Integrador II - Engenharia de Software - 2026
 */
 
 import { Router } from "express";
-import { demandas } from "../data/dados";
+import oracledb from "oracledb";
+import { conectarBanco } from "../database";
 
 const router = Router();
 
-router.get("/dashboard", (req, res) => {
+router.get("/dashboard", async (req, res) => {
+    let conexao;
 
-    const porStatus = {
-        aberta: demandas.filter(d => d.status === "Aberta").length,
-        andamento: demandas.filter(d => d.status === "Em andamento").length,
-        revisao: demandas.filter(d => d.status === "Em revisão").length,
-        concluida: demandas.filter(d => d.status === "Concluída").length,
-        cancelada: demandas.filter(d => d.status === "Cancelada").length
-    };
+    try {
+        conexao = await conectarBanco();
 
-    const porPrioridade = {
-        critica: demandas.filter(d => d.prioridade === "Crítica").length,
-        alta: demandas.filter(d => d.prioridade === "Alta").length,
-        media: demandas.filter(d => d.prioridade === "Média").length,
-        baixa: demandas.filter(d => d.prioridade === "Baixa").length
-    };
+        // Total de demandas e quantidade por status
+        const resultadoStatus = await conexao.execute(
+            `
+                SELECT
+                    COUNT(*) AS "total",
+                    SUM(CASE WHEN STATUS = 'Aberta' THEN 1 ELSE 0 END) AS "aberta",
+                    SUM(CASE WHEN STATUS = 'Em andamento' THEN 1 ELSE 0 END) AS "andamento",
+                    SUM(CASE WHEN STATUS = 'Em revisão' THEN 1 ELSE 0 END) AS "revisao",
+                    SUM(CASE WHEN STATUS = 'Concluída' THEN 1 ELSE 0 END) AS "concluida",
+                    SUM(CASE WHEN STATUS = 'Cancelada' THEN 1 ELSE 0 END) AS "cancelada"
+                FROM DEMANDAS
+            `,
+            {},
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
 
-    const porTipo = {
-        tarefa: demandas.filter(d => d.tipo === "Tarefa").length,
-        defeito: demandas.filter(d => d.tipo === "Defeito").length,
-        melhoria: demandas.filter(d => d.tipo === "Melhoria").length,
-        documentacao: demandas.filter(d => d.tipo === "Documentação").length
-    };
+        const dadosStatus = (resultadoStatus.rows as any[])?.[0] || {};
 
-    const criticasEmAberto = demandas.filter(
-        d =>
-            d.prioridade === "Crítica" &&
-            !["Concluída", "Cancelada"].includes(d.status)
-    );
+        // Quantidade de demandas por prioridade
+        const resultadoPrioridade = await conexao.execute(
+            `
+                SELECT
+                    SUM(CASE WHEN PRIORIDADE = 'Crítica' THEN 1 ELSE 0 END) AS "critica",
+                    SUM(CASE WHEN PRIORIDADE = 'Alta' THEN 1 ELSE 0 END) AS "alta",
+                    SUM(CASE WHEN PRIORIDADE = 'Média' THEN 1 ELSE 0 END) AS "media",
+                    SUM(CASE WHEN PRIORIDADE = 'Baixa' THEN 1 ELSE 0 END) AS "baixa"
+                FROM DEMANDAS
+            `,
+            {},
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
 
-    const hoje = new Date();
-    const limite = new Date();
-    limite.setDate(hoje.getDate() + 7);
+        const dadosPrioridade =
+            (resultadoPrioridade.rows as any[])?.[0] || {};
 
-    const proximasDoPrazo = demandas.filter(d => {
-        if (!d.prazo) return false;
+        // Quantidade de demandas por tipo
+        const resultadoTipo = await conexao.execute(
+            `
+                SELECT
+                    SUM(CASE WHEN TIPO = 'Tarefa' THEN 1 ELSE 0 END) AS "tarefa",
+                    SUM(CASE WHEN TIPO = 'Defeito' THEN 1 ELSE 0 END) AS "defeito",
+                    SUM(CASE WHEN TIPO = 'Melhoria' THEN 1 ELSE 0 END) AS "melhoria",
+                    SUM(CASE WHEN TIPO = 'Documentação' THEN 1 ELSE 0 END) AS "documentacao"
+                FROM DEMANDAS
+            `,
+            {},
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
 
-        const prazo = new Date(`${d.prazo}T23:59:59`);
+        const dadosTipo = (resultadoTipo.rows as any[])?.[0] || {};
 
-        return prazo >= hoje && prazo <= limite;
-    });
+        // Demandas críticas que ainda não foram concluídas ou canceladas
+        const resultadoCriticas = await conexao.execute(
+            `
+                SELECT
+                    ID AS "id",
+                    TITULO AS "titulo",
+                    DESCRICAO AS "descricao",
+                    PRIORIDADE AS "prioridade",
+                    STATUS AS "status",
+                    PRAZO_FINALIZACAO AS "prazo"
+                FROM DEMANDAS
+                WHERE PRIORIDADE = 'Crítica'
+                  AND STATUS NOT IN ('Concluída', 'Cancelada')
+                ORDER BY PRAZO_FINALIZACAO ASC
+            `,
+            {},
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
 
-    return res.status(200).json({
-        total: demandas.length,
-        porStatus,
-        porPrioridade,
-        porTipo,
-        criticasEmAberto,
-        proximasDoPrazo
-    });
+        // Demandas com prazo nos próximos 7 dias
+        const resultadoPrazos = await conexao.execute(
+            `
+                SELECT
+                    ID AS "id",
+                    TITULO AS "titulo",
+                    DESCRICAO AS "descricao",
+                    PRIORIDADE AS "prioridade",
+                    STATUS AS "status",
+                    PRAZO_FINALIZACAO AS "prazo"
+                FROM DEMANDAS
+                WHERE PRAZO_FINALIZACAO >= TRUNC(SYSDATE)
+                  AND PRAZO_FINALIZACAO < TRUNC(SYSDATE) + 8
+                  AND STATUS NOT IN ('Concluída', 'Cancelada')
+                ORDER BY PRAZO_FINALIZACAO ASC
+            `,
+            {},
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return res.status(200).json({
+            total: Number(dadosStatus.total || 0),
+
+            porStatus: {
+                aberta: Number(dadosStatus.aberta || 0),
+                andamento: Number(dadosStatus.andamento || 0),
+                revisao: Number(dadosStatus.revisao || 0),
+                concluida: Number(dadosStatus.concluida || 0),
+                cancelada: Number(dadosStatus.cancelada || 0)
+            },
+
+            porPrioridade: {
+                critica: Number(dadosPrioridade.critica || 0),
+                alta: Number(dadosPrioridade.alta || 0),
+                media: Number(dadosPrioridade.media || 0),
+                baixa: Number(dadosPrioridade.baixa || 0)
+            },
+
+            porTipo: {
+                tarefa: Number(dadosTipo.tarefa || 0),
+                defeito: Number(dadosTipo.defeito || 0),
+                melhoria: Number(dadosTipo.melhoria || 0),
+                documentacao: Number(dadosTipo.documentacao || 0)
+            },
+
+            criticasEmAberto: resultadoCriticas.rows || [],
+            proximasDoPrazo: resultadoPrazos.rows || []
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar dashboard:", erro);
+
+        return res.status(500).json({
+            mensagem: "Erro ao carregar os dados do dashboard."
+        });
+
+    } finally {
+        if (conexao) {
+            await conexao.close();
+        }
+    }
 });
 
 export default router;

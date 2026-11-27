@@ -1,403 +1,404 @@
-const usuario = obterUsuarioAutenticado();
-
-if (!usuario) {
-    throw new Error(
-        "Usuário não autenticado."
-    );
-}
-
 
 console.log("cadastro-demanda.js carregado!");
 
 const API_URL = "http://localhost:3000";
 
-const formulario =
-    document.getElementById("form-cadastro-demanda");
+const usuario = obterUsuarioAutenticado();
 
-const mensagemCadastro =
-    document.getElementById("mensagem-cadastro");
+if (!usuario) {
+    window.location.href = "login.html";
+} else {
 
-const botaoSalvar =
-    document.getElementById("botao-salvar");
+    const formulario = document.getElementById("form-cadastro-demanda");
+    const mensagemCadastro = document.getElementById("mensagem-cadastro");
+    const botaoSalvar = document.getElementById("botao-salvar");
 
-// VERIFICAR SE ESTAMOS EDITANDO
-const parametros =
-    new URLSearchParams(window.location.search);
+    const campoProjeto = document.getElementById("projeto");
+    const campoResponsavel = document.getElementById("responsavel");
+    const campoStatus = document.getElementById("status");
 
-const idDemanda =
-    parametros.get("id");
+    const parametros = new URLSearchParams(window.location.search);
+    const idDemanda = parametros.get("id");
+    const modoEdicao = idDemanda !== null;
 
-const modoEdicao =
-    idDemanda !== null;
+    if (
+        !formulario ||
+        !mensagemCadastro ||
+        !botaoSalvar ||
+        !campoProjeto ||
+        !campoResponsavel
+    ) {
+        console.error("Elementos do formulário não encontrados.");
 
-// SE TIVER ID, CARREGAR DADOS DA DEMANDA
+    } else {
 
-if (modoEdicao) {
+        iniciarFormulario();
 
-    carregarDemandaParaEdicao();
+        // ====================================================
+        // INICIAR FORMULÁRIO
+        // ====================================================
 
-}
+        async function iniciarFormulario() {
+            try {
+                await carregarProjetos();
+                await carregarUsuarios();
 
-// CARREGAR DEMANDA
+                if (modoEdicao) {
+                    await carregarDemandaParaEdicao();
+                    botaoSalvar.textContent = "Atualizar demanda";
+                }
 
-async function carregarDemandaParaEdicao() {
+            } catch (erro) {
+                console.error("Erro ao iniciar formulário:", erro);
 
-    try {
-
-        const resposta = await fetch(
-            `${API_URL}/demandas/${idDemanda}`
-        );
-
-
-        const demanda =
-            await resposta.json();
-
-
-        if (!resposta.ok) {
-
-            mostrarMensagem(
-                demanda.mensagem ||
-                "Não foi possível carregar a demanda.",
-                "erro"
-            );
-
-            return;
+                mostrarMensagem(
+                    erro.message || "Não foi possível carregar os dados do formulário.",
+                    "erro"
+                );
+            }
         }
 
+        // ====================================================
+        // CARREGAR PROJETOS DO ORACLE
+        // ====================================================
 
-        
-        // PREENCHER FORMULÁRIO
-        
+        async function carregarProjetos() {
+            campoProjeto.innerHTML =
+                '<option value="">Carregando projetos...</option>';
 
-        document.getElementById(
-            "titulo"
-        ).value =
-            demanda.titulo || "";
+            const resposta = await fetch(`${API_URL}/projetos`);
+            const dados = await resposta.json();
 
+            if (!resposta.ok) {
+                throw new Error(
+                    dados.mensagem || "Erro ao carregar projetos."
+                );
+            }
 
-        document.getElementById(
-            "descricao"
-        ).value =
-            demanda.descricao || "";
+            const projetos = Array.isArray(dados)
+                ? dados
+                : dados.projetos || [];
 
+            campoProjeto.innerHTML =
+                '<option value="">Selecione o projeto</option>';
 
-        document.getElementById(
-            "tipo"
-        ).value =
-            demanda.tipo || "";
+            const projetosUnicos = new Map();
 
+            projetos.forEach(projeto => {
+                const id = projeto.id ?? projeto.ID;
+                const nome = projeto.nome ?? projeto.NOME;
 
-        document.getElementById(
-            "prioridade"
-        ).value =
-            demanda.prioridade || "";
+                if (id !== undefined && id !== null) {
+                    projetosUnicos.set(String(id), {
+                        id,
+                        nome
+                    });
+                }
+            });
 
+            projetosUnicos.forEach(projeto => {
+                const opcao = document.createElement("option");
 
-        document.getElementById(
-            "projeto"
-        ).value =
-            String(
-                demanda.projetoId || ""
-            );
+                opcao.value = String(projeto.id);
+                opcao.textContent = projeto.nome;
 
+                campoProjeto.appendChild(opcao);
+            });
 
-        document.getElementById(
-            "responsavel"
-        ).value =
-            demanda.responsavelId
-                ? String(
-                    demanda.responsavelId
-                )
-                : "";
-
-
-        document.getElementById(
-            "prazo"
-        ).value =
-            demanda.prazo
-                ? String(
-                    demanda.prazo
-                ).substring(0, 10)
-                : "";
-
-
-        botaoSalvar.textContent =
-            "Atualizar demanda";
-
-
-        console.log(
-            "Demanda carregada para edição:",
-            demanda
-        );
-
-
-    } catch (erro) {
-
-        console.error(
-            "Erro ao carregar demanda:",
-            erro
-        );
-
-
-        mostrarMensagem(
-            "Não foi possível conectar com o servidor.",
-            "erro"
-        );
-    }
-
-}
-
-formulario.addEventListener(
-    "submit",
-    async function (event) {
-
-        event.preventDefault();
-
-
-        const titulo =
-            document
-                .getElementById("titulo")
-                .value
-                .trim();
-
-
-        const descricao =
-            document
-                .getElementById("descricao")
-                .value
-                .trim();
-
-
-        const tipo =
-            document
-                .getElementById("tipo")
-                .value;
-
-
-        const prioridade =
-            document
-                .getElementById("prioridade")
-                .value;
-
-
-        const projeto =
-            document
-                .getElementById("projeto")
-                .value;
-
-
-        const responsavel =
-            document
-                .getElementById("responsavel")
-                .value;
-
-
-        const prazo =
-            document
-                .getElementById("prazo")
-                .value;
-
-
-        // VALIDAÇÃO
-
-        if (
-            titulo === "" ||
-            descricao === "" ||
-            tipo === "" ||
-            prioridade === "" ||
-            projeto === ""
-        ) {
-
-            mostrarMensagem(
-                "Preencha todos os campos obrigatórios.",
-                "erro"
-            );
-
-            return;
+            if (projetosUnicos.size === 0) {
+                throw new Error(
+                    "Nenhum projeto foi encontrado no banco de dados."
+                );
+            }
         }
 
+        // ====================================================
+        // CARREGAR USUÁRIOS DO ORACLE
+        // ====================================================
 
-        const demanda = {
+        async function carregarUsuarios() {
+            campoResponsavel.innerHTML =
+                '<option value="">Não definido</option>';
 
-            titulo,
+            const resposta = await fetch(`${API_URL}/usuarios`);
+            const dados = await resposta.json();
 
-            descricao,
+            if (!resposta.ok) {
+                throw new Error(
+                    dados.mensagem || "Erro ao carregar usuários."
+                );
+            }
 
-            tipo,
+            const usuarios = Array.isArray(dados)
+                ? dados
+                : dados.usuarios || [];
 
-            prioridade,
+            const usuariosUnicos = new Map();
 
-            projetoId:
-                Number(projeto),
+            usuarios.forEach(usuarioBanco => {
+                const id = usuarioBanco.id ?? usuarioBanco.ID;
+                const nome = usuarioBanco.nome ?? usuarioBanco.NOME;
 
-            responsavelId:
-                responsavel !== ""
-                    ? Number(responsavel)
-                    : null,
+                if (id !== undefined && id !== null) {
+                    usuariosUnicos.set(String(id), {
+                        id,
+                        nome
+                    });
+                }
+            });
 
-            prazo:
-                prazo !== ""
-                    ? prazo
-                    : null
-        };
+            usuariosUnicos.forEach(usuarioBanco => {
+                const opcao = document.createElement("option");
 
+                opcao.value = String(usuarioBanco.id);
+                opcao.textContent = usuarioBanco.nome;
 
-        botaoSalvar.disabled = true;
+                campoResponsavel.appendChild(opcao);
+            });
+        }
 
+        // ====================================================
+        // CARREGAR DEMANDA PARA EDIÇÃO
+        // ====================================================
 
-        botaoSalvar.textContent =
-            modoEdicao
-                ? "Atualizando..."
-                : "Salvando...";
-
-
-        try {
-
-            // SE TEM ID = PUT
-            // SE NÃO TEM ID = POST
-
-            const url =
-                modoEdicao
-                    ? `${API_URL}/demandas/${idDemanda}`
-                    : `${API_URL}/demandas`;
-
-
-            const metodo =
-                modoEdicao
-                    ? "PUT"
-                    : "POST";
-
-
-            console.log(
-                "Método:",
-                metodo
+        async function carregarDemandaParaEdicao() {
+            const resposta = await fetch(
+                `${API_URL}/demandas/${idDemanda}`
             );
 
+            const dados = await resposta.json();
+
+            if (!resposta.ok) {
+                throw new Error(
+                    dados.mensagem || "Não foi possível carregar a demanda."
+                );
+            }
+
+            const demanda = dados.demanda || dados;
+
+            document.getElementById("titulo").value =
+                demanda.titulo ?? demanda.TITULO ?? "";
+
+            document.getElementById("descricao").value =
+                demanda.descricao ?? demanda.DESCRICAO ?? "";
+
+            document.getElementById("tipo").value =
+                demanda.tipo ?? demanda.TIPO ?? "";
+
+            document.getElementById("prioridade").value =
+                demanda.prioridade ?? demanda.PRIORIDADE ?? "";
+
+            const projetoId =
+                demanda.projetoId ??
+                demanda.projetoid ??
+                demanda.projeto_id ??
+                demanda.PROJETO_ID;
+
+            campoProjeto.value =
+                projetoId !== undefined && projetoId !== null
+                    ? String(projetoId)
+                    : "";
+
+            const responsavelId =
+                demanda.responsavelId ??
+                demanda.responsavelid ??
+                demanda.responsavel_id ??
+                demanda.RESPONSAVEL_ID;
+
+            campoResponsavel.value =
+                responsavelId !== undefined && responsavelId !== null
+                    ? String(responsavelId)
+                    : "";
+
+            const statusAtual =
+                demanda.status ?? demanda.STATUS ?? "Aberta";
+
+            if (campoStatus) {
+                campoStatus.value = statusAtual;
+            }
+
+            const prazo =
+                demanda.prazo ??
+                demanda.prazoFinalizacao ??
+                demanda.prazofinalizacao ??
+                demanda.prazo_finalizacao ??
+                demanda.PRAZO_FINALIZACAO;
+
+            document.getElementById("prazo").value =
+                prazo ? String(prazo).substring(0, 10) : "";
+
+            const tituloPagina =
+                document.getElementById("titulo-pagina");
+
+            if (tituloPagina) {
+                tituloPagina.textContent = "Editar Demanda";
+            }
 
             console.log(
-                "URL:",
-                url
-            );
-
-
-            console.log(
-                "Dados:",
+                "Demanda carregada para edição:",
                 demanda
             );
 
-
-            const resposta = await fetch(
-                url,
-                {
-                    method: metodo,
-
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-
-                    body:
-                        JSON.stringify(
-                            demanda
-                        )
-                }
-            );
-
-
-            const dados =
-                await resposta.json();
-
-
-            console.log(
-                "Status:",
-                resposta.status
-            );
-
-
-            console.log(
-                "Resposta:",
-                dados
-            );
-
-            if (!resposta.ok) {
-
+            if (!campoProjeto.value) {
                 mostrarMensagem(
-                    dados.mensagem ||
-                    "Não foi possível salvar a demanda.",
+                    "Não foi possível identificar o projeto desta demanda.",
                     "erro"
                 );
+            }
+        }
 
+        // ====================================================
+        // CADASTRAR OU ATUALIZAR DEMANDA
+        // ====================================================
+
+        formulario.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const titulo =
+                document.getElementById("titulo").value.trim();
+
+            const descricao =
+                document.getElementById("descricao").value.trim();
+
+            const tipo =
+                document.getElementById("tipo").value;
+
+            const prioridade =
+                document.getElementById("prioridade").value;
+
+            const projeto =
+                campoProjeto.value;
+
+            const responsavel =
+                campoResponsavel.value;
+
+            const prazo =
+                document.getElementById("prazo").value;
+
+            // Mantém o status atual ao editar.
+            // No cadastro, toda demanda começa Aberta.
+            const status = modoEdicao && campoStatus
+                ? campoStatus.value
+                : "Aberta";
+
+            if (
+                !titulo ||
+                !descricao ||
+                !tipo ||
+                !prioridade ||
+                !projeto ||
+                !prazo ||
+                !status
+            ) {
+                mostrarMensagem(
+                    "Preencha todos os campos obrigatórios, incluindo o prazo.",
+                    "erro"
+                );
                 return;
             }
 
+            const usuarioId = Number(usuario.id);
 
-
-            if (modoEdicao) {
-
+            if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
                 mostrarMensagem(
-                    "Demanda atualizada com sucesso!",
-                    "sucesso"
+                    "Não foi possível identificar o usuário logado. Faça login novamente.",
+                    "erro"
                 );
-
-            } else {
-
-                mostrarMensagem(
-                    "Demanda cadastrada com sucesso!",
-                    "sucesso"
-                );
+                return;
             }
 
+            const demanda = {
+                titulo,
+                descricao,
+                tipo,
+                prioridade,
+                status,
+                projetoId: Number(projeto),
+                responsavelId: responsavel
+                    ? Number(responsavel)
+                    : null,
+                prazo,
+                usuarioId
+            };
 
-            setTimeout(function () {
+            botaoSalvar.disabled = true;
 
-                window.location.href =
-                    "demandas.html";
+            botaoSalvar.textContent = modoEdicao
+                ? "Atualizando..."
+                : "Salvando...";
 
-            }, 800);
+            try {
+                const url = modoEdicao
+                    ? `${API_URL}/demandas/${idDemanda}`
+                    : `${API_URL}/demandas`;
 
+                const resposta = await fetch(url, {
+                    method: modoEdicao ? "PUT" : "POST",
 
-        } catch (erro) {
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-            console.error(
-                "Erro:",
-                erro
-            );
+                    body: JSON.stringify(demanda)
+                });
 
+                const dados = await resposta.json();
 
-            mostrarMensagem(
-                "Não foi possível conectar com o servidor.",
-                "erro"
-            );
+                if (!resposta.ok) {
+                    mostrarMensagem(
+                        dados.mensagem ||
+                        "Não foi possível salvar a demanda.",
+                        "erro"
+                    );
 
+                    return;
+                }
 
-        } finally {
+                mostrarMensagem(
+                    modoEdicao
+                        ? "Demanda atualizada com sucesso!"
+                        : "Demanda cadastrada com sucesso!",
+                    "sucesso"
+                );
 
-            botaoSalvar.disabled =
-                false;
+                setTimeout(() => {
+                    window.location.href = "demandas.html";
+                }, 1000);
 
+            } catch (erro) {
+                console.error("Erro ao salvar demanda:", erro);
 
-            botaoSalvar.textContent =
-                modoEdicao
+                mostrarMensagem(
+                    "Não foi possível conectar com o servidor.",
+                    "erro"
+                );
+
+            } finally {
+                botaoSalvar.disabled = false;
+
+                botaoSalvar.textContent = modoEdicao
                     ? "Atualizar demanda"
                     : "Salvar demanda";
-        }
-
+            }
+        });
     }
-);
+}
 
+// ============================================================
+// EXIBIR MENSAGENS
+// ============================================================
 
 function mostrarMensagem(texto, tipo) {
+    const mensagem =
+        document.getElementById("mensagem-cadastro");
 
-    mensagemCadastro.hidden =
-        false;
+    if (!mensagem) {
+        return;
+    }
 
+    mensagem.hidden = false;
+    mensagem.textContent = texto;
 
-    mensagemCadastro.textContent =
-        texto;
-
-
-    mensagemCadastro.style.color =
-        tipo === "sucesso"
-            ? "green"
-            : "red";
+    mensagem.style.color =
+        tipo === "sucesso" ? "green" : "red";
 }

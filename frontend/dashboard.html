@@ -1,69 +1,158 @@
-<!--
-    Autor: Hyan Victor
-    Tela: Dashboard
-    Projeto Integrador II - Engenharia de Software - 2026
--->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
+
+    <title>Dashboard | Sistema de Demandas</title>
+
+    <!--
+        Autor: Hyan Victor
+        Tela: Dashboard
+        Projeto Integrador II - Engenharia de Software - 2026
+    -->
+
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
+
+    <!-- Scripts -->
+    <script src="js/auth.js" defer></script>
+    <script src="js/dashboard.js" defer></script>
 </head>
+
 <body>
+
+    <!-- CABEÇALHO -->
     <header class="cabecalho">
+
         <div class="logo">
             <h1>Sistema de Demandas</h1>
         </div>
+
         <nav class="menu">
-            <a href="login.html">Login</a>
-            <a href="dashboard.html">Dashboard</a>
-            <a href="demandas.html">Demandas</a>
-            <a href="cadastro-demanda.html">Nova Demanda</a>
-            <a href="detalhes-demanda.html">Detalhes</a>
-            <button type="button" id="botao-sair">Sair</button>
+
+            <a href="dashboard.html" aria-current="page">
+                Dashboard
+            </a>
+
+            <a href="demandas.html">
+                Demandas
+            </a>
+
+            <a href="cadastro-demanda.html">
+                Nova Demanda
+            </a>
+
+            <button
+                type="button"
+                id="botao-sair"
+                class="botao"
+            >
+                Sair
+            </button>
+
         </nav>
+
     </header>
 
+    <!-- CONTEÚDO PRINCIPAL -->
     <main class="conteudo">
-        <div class="titulo-dashboard">
+
+        <!-- TÍTULO E ATUALIZAÇÃO -->
+        <section class="titulo-dashboard">
+
             <div>
+
                 <h2>Dashboard</h2>
+
                 <p id="usuario-logado"></p>
-                <p class="descricao-pagina">Visão geral das demandas cadastradas no sistema.</p>
-            </div>
-            <button type="button" id="botao-atualizar" class="botao botao-salvar">Atualizar dados</button>
-        </div>
 
-        <p id="mensagem-erro-dashboard" class="mensagem-erro" role="alert" aria-live="polite" hidden></p>
-        <p id="mensagem-dashboard" class="mensagem-status" role="status" aria-live="polite"></p>
+                <p class="descricao-pagina">
+                    Acompanhe os indicadores e a situação geral das demandas cadastradas no sistema.
+                </p>
 
-        <section class="resumo" aria-label="Resumo das demandas">
-            <div class="card">
-                <span>Total de demandas</span>
-                <strong id="total-demandas">0</strong>
             </div>
-            <div class="card">
-                <span>Demandas abertas</span>
-                <strong id="demandas-abertas">0</strong>
-            </div>
-            <div class="card">
-                <span>Em andamento</span>
-                <strong id="demandas-andamento">0</strong>
-            </div>
-            <div class="card">
-                <span>Concluídas</span>
-                <strong id="demandas-concluidas">0</strong>
-            </div>
+
+            <button
+                type="button"
+                id="botao-atualizar"
+                class="botao botao-salvar"
+            >
+                Atualizar dados
+            </button>
+
         </section>
 
+        <!-- MENSAGENS -->
+        <p
+            id="mensagem-erro-dashboard"
+            class="mensagem-erro"
+            role="alert"
+            aria-live="polite"
+            hidden
+        ></p>
+
+        <p
+            id="mensagem-dashboard"
+            class="mensagem-status"
+            role="status"
+            aria-live="polite"
+        ></p>
+
+        <!-- RESUMO GERAL -->
+        <section
+            class="resumo"
+            aria-label="Resumo das demandas"
+        >
+
+            <div class="card">
+
+                <span>Total de demandas</span>
+
+                <strong id="total-demandas">0</strong>
+
+            </div>
+
+            <div class="card">
+
+                <span>Demandas abertas</span>
+
+                <strong id="demandas-abertas">0</strong>
+
+            </div>
+
+            <div class="card">
+
+                <span>Em andamento</span>
+
+                <strong id="demandas-andamento">0</strong>
+
+            </div>
+
+            <div class="card">
+
+                <span>Concluídas</span>
+
+                <strong id="demandas-concluidas">0</strong>
+
+            </div>
+
+        </section>
+
+        <!-- PAINEL PRINCIPAL -->
         <section class="painel-dashboard">
+
+            <!-- DEMANDAS RECENTES -->
             <div class="bloco-dashboard bloco-tabela">
+
                 <h3>Demandas recentes</h3>
+
                 <div class="tabela-responsiva">
+
                     <table>
+
                         <thead>
                             <tr>
                                 <th>Título</th>
@@ -73,26 +162,65 @@
                                 <th>Criação</th>
                             </tr>
                         </thead>
+
                         <tbody id="lista-demandas-recentes">
-                            <tr><td colspan="5">Carregando demandas...</td></tr>
+
+                            <tr>
+                                <td colspan="5">
+                                    Carregando demandas...
+                                </td>
+                            </tr>
+
                         </tbody>
+
                     </table>
+
                 </div>
+
             </div>
 
+            <!-- DEMANDAS POR PRIORIDADE -->
             <div class="bloco-dashboard bloco-prioridades">
+
                 <h3>Demandas por prioridade</h3>
-                <div class="item-prioridade"><span>Crítica</span><strong id="prioridade-critica">0</strong></div>
-                <div class="item-prioridade"><span>Alta</span><strong id="prioridade-alta">0</strong></div>
-                <div class="item-prioridade"><span>Média</span><strong id="prioridade-media">0</strong></div>
-                <div class="item-prioridade"><span>Baixa</span><strong id="prioridade-baixa">0</strong></div>
+
+                <div class="item-prioridade">
+                    <span>Crítica</span>
+                    <strong id="prioridade-critica">0</strong>
+                </div>
+
+                <div class="item-prioridade">
+                    <span>Alta</span>
+                    <strong id="prioridade-alta">0</strong>
+                </div>
+
+                <div class="item-prioridade">
+                    <span>Média</span>
+                    <strong id="prioridade-media">0</strong>
+                </div>
+
+                <div class="item-prioridade">
+                    <span>Baixa</span>
+                    <strong id="prioridade-baixa">0</strong>
+                </div>
+
             </div>
+
         </section>
 
+        <!-- PRÓXIMOS PRAZOS -->
         <section class="bloco-dashboard bloco-prazos">
+
             <h3>Demandas próximas do prazo</h3>
+
+            <p class="descricao-pagina">
+                Demandas que precisam de atenção devido à proximidade do prazo de finalização.
+            </p>
+
             <div class="tabela-responsiva">
+
                 <table>
+
                     <thead>
                         <tr>
                             <th>Título</th>
@@ -101,24 +229,50 @@
                             <th>Responsável</th>
                         </tr>
                     </thead>
+
                     <tbody id="lista-proximas-prazo">
-                        <tr><td colspan="4">Carregando prazos...</td></tr>
+
+                        <tr>
+                            <td colspan="4">
+                                Carregando prazos...
+                            </td>
+                        </tr>
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </section>
 
+        <!-- ACESSO RÁPIDO -->
         <section class="atalhos">
+
             <h3>Acesso rápido</h3>
+
             <div class="botoes-dashboard">
-                <a href="cadastro-demanda.html" class="botao botao-salvar">Nova Demanda</a>
-                <a href="demandas.html" class="botao botao-cancelar">Ver Demandas</a>
+
+                <a
+                    href="cadastro-demanda.html"
+                    class="botao botao-salvar"
+                >
+                    Nova Demanda
+                </a>
+
+                <a
+                    href="demandas.html"
+                    class="botao botao-cancelar"
+                >
+                    Ver Demandas
+                </a>
+
             </div>
+
         </section>
+
     </main>
 
-    <!-- Autenticação desenvolvida por Pedro Henrique Sanches. -->
-    <script src="js/auth.js"></script>
-    <script src="js/dashboard.js"></script>
 </body>
+
 </html>

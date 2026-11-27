@@ -1,3 +1,8 @@
+
+/* Estilos da tela de Login */
+
+/* Cabeçalho */
+
 .cabecalho {
     background-color: #1f2937;
     color: white;
@@ -8,19 +13,35 @@
     justify-content: center;
 }
 
+/* Formulário de Login */
+
 .formulario-login {
     display: flex;
     flex-direction: column;
 
     background-color: white;
     padding: 35px;
-    border-radius: 10px;
-
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
 
     width: 350px;
+    max-width: 100%;
     margin: 40px auto;
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
+
+.formulario-login h2 {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.formulario-login p {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 15px;
+}
+
+/* Campos */
 
 .campo {
     display: flex;
@@ -45,11 +66,11 @@
 
     font-size: 15px;
     font-family: Arial, sans-serif;
-
-    box-sizing: border-box;
 }
 
-.campo input:focus {
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
     outline: none;
     border-color: #1f2937;
 }
@@ -63,10 +84,29 @@
     color: #666;
 }
 
-.linha-campos {
-    display: flex;
-    gap: 20px;
+/* Botão de mostrar senha */
+
+#mostrarSenha {
+    align-self: flex-start;
+    margin-top: 8px;
+
+    padding: 5px 10px;
+
+    background-color: #e5e7eb;
+    color: #333;
+
+    border: none;
+    border-radius: 4px;
+
+    cursor: pointer;
+    font-size: 13px;
 }
+
+#mostrarSenha:hover {
+    background-color: #d1d5db;
+}
+
+/* Ações do formulário */
 
 .acoes-formulario {
     display: flex;
@@ -92,10 +132,6 @@
     border-color: #dc2626;
 }
 
-.campo input:valid {
-    border-color: #ccc;
-}
-
 /* Contador da senha */
 
 #contadorSenha {
@@ -107,20 +143,26 @@
 /* Indicador de força da senha */
 
 #forcaSenha {
-    margin-top: 5px;
-    font-size: 13px;
+    display: block;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 500;
 }
 
+/* Requisitos da senha */
 
-
-/*Gabriel Castro */
+.requisitos-senha {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 15px;
+}
 
 .requisito {
-    padding: 12px;
+    padding: 10px;
     border-radius: 6px;
     border: 1px solid;
     font-size: 13px;
-    transition: background-color 0.2s, border-color 0.2s;
 }
 
 .requisito.invalido {
@@ -140,15 +182,30 @@
     margin-right: 5px;
 }
 
-.requisitos-senha {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 15px;
+/* Mensagem de erro */
+
+#mensagem-login {
+    color: #dc2626;
+    font-size: 13px;
+    text-align: center;
 }
 
-#forcaSenha {
-    margin-top: 12px;
-    font-size: 14px;
-    font-weight: 500;
+/* Responsividade */
+
+@media (max-width: 480px) {
+
+    .formulario-login {
+        width: 95%;
+        padding: 25px 20px;
+        margin: 25px auto;
+    }
+
+    .requisitos-senha {
+        grid-template-columns: 1fr;
+    }
+
+    .cabecalho {
+        padding: 18px;
+    }
+
 }

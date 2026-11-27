@@ -1,3 +1,4 @@
+
 /*
     Autor: Julia Guarnieri
     Arquivo: cadastro-demanda.css
@@ -8,19 +9,21 @@
 .formulario-demanda {
     background-color: white;
     padding: 35px;
-    border-radius: 10px;
+    border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .formulario-demanda h2 {
     margin-bottom: 10px;
-    font-size: 28px;
+    font-size: 26px;
 }
 
 .descricao-pagina {
-    margin-bottom: 30px;
+    margin-bottom: 25px;
     color: #666;
 }
+
+/* Campos do formulário */
 
 .campo {
     display: flex;
@@ -45,13 +48,30 @@
     font-family: Arial, sans-serif;
 }
 
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
 .campo textarea {
     resize: vertical;
 }
+
+.campo small {
+    margin-top: 5px;
+    color: #666;
+}
+
+/* Organização dos campos */
+
 .linha-campos {
     display: flex;
     gap: 20px;
 }
+
+/* Informações automáticas */
 
 .informacoes-automaticas {
     display: flex;
@@ -79,14 +99,35 @@
     color: #666;
 }
 
-.campo small {
-    margin-top: 5px;
-    color: #666;
-}
+/* Botões */
 
 .acoes-formulario {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 20px;
+}
+
+/* Responsividade */
+
+@media (max-width: 768px) {
+
+    .formulario-demanda {
+        padding: 25px 20px;
+    }
+
+    .linha-campos,
+    .informacoes-automaticas {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .informacao {
+        margin-bottom: 10px;
+    }
+
+    .acoes-formulario {
+        flex-wrap: wrap;
+    }
+
 }

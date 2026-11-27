@@ -1,10 +1,21 @@
+
+/*
+    Arquivo: detalhs.css
+    Tela: Detalhes da Demanda
+    Projeto Integrador II - 2026
+*/
+
+/* Área principal */
+
 .detalhes-demanda {
     max-width: 980px;
     margin: 24px auto;
     padding: 24px;
-    background: #fff;
+    background-color: white;
     border-radius: 8px;
 }
+
+/* Informações da demanda */
 
 .informacoes-demanda {
     display: grid;
@@ -23,15 +34,17 @@
     flex-direction: column;
     gap: 6px;
     padding: 12px;
-    background: #f5f6f8;
+    background-color: #f5f6fa;
     border-radius: 6px;
     overflow-wrap: anywhere;
 }
 
 .informacao span {
     color: #555;
-    font-size: 0.9rem;
+    font-size: 14px;
 }
+
+/* Comentários e histórico */
 
 .secao-comentarios,
 .secao-historico {
@@ -49,6 +62,8 @@
     margin-top: 4px;
 }
 
+/* Formulário de comentário */
+
 #form-comentario {
     display: grid;
     gap: 10px;
@@ -56,18 +71,33 @@
 }
 
 #texto-comentario {
-    padding: 10px;
     width: 100%;
-    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    resize: vertical;
 }
+
+/* Mensagens */
 
 #mensagem-demanda,
 #mensagem-comentario {
     white-space: pre-wrap;
 }
 
+/* Responsividade */
+
 @media (max-width: 650px) {
+
+    .detalhes-demanda {
+        width: 95%;
+        padding: 18px;
+    }
+
     .linha-informacoes {
         grid-template-columns: 1fr;
     }
+
 }
