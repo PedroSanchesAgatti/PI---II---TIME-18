@@ -132,11 +132,21 @@
             </div>
 
             <div class="card">
+                <span>Em revisão</span>
+                <strong id="demandas-revisao">0</strong>
+            </div>
+
+            <div class="card">
 
                 <span>Concluídas</span>
 
                 <strong id="demandas-concluidas">0</strong>
 
+            </div>
+
+            <div class="card">
+                <span>Canceladas</span>
+                <strong id="demandas-canceladas">0</strong>
             </div>
 
         </section>
@@ -208,13 +218,33 @@
 
         </section>
 
+        <!-- DEMANDAS POR TIPO -->
+        <section class="bloco-dashboard bloco-prazos">
+            <h3>Demandas por tipo</h3>
+            <div class="item-prioridade"><span>Tarefa</span><strong id="tipo-tarefa">0</strong></div>
+            <div class="item-prioridade"><span>Defeito</span><strong id="tipo-defeito">0</strong></div>
+            <div class="item-prioridade"><span>Melhoria</span><strong id="tipo-melhoria">0</strong></div>
+            <div class="item-prioridade"><span>Documentação</span><strong id="tipo-documentacao">0</strong></div>
+        </section>
+
+        <!-- DEMANDAS CRÍTICAS -->
+        <section class="bloco-dashboard bloco-prazos">
+            <h3>Demandas críticas em aberto</h3>
+            <div class="tabela-responsiva">
+                <table>
+                    <thead><tr><th>Título</th><th>Prazo</th><th>Status</th><th>Responsável</th></tr></thead>
+                    <tbody id="lista-demandas-criticas"><tr><td colspan="4">Carregando demandas críticas...</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- PRÓXIMOS PRAZOS -->
         <section class="bloco-dashboard bloco-prazos">
 
             <h3>Demandas próximas do prazo</h3>
 
             <p class="descricao-pagina">
-                Demandas que precisam de atenção devido à proximidade do prazo de finalização.
+                Demandas não concluídas ou canceladas com prazo de hoje até os próximos 7 dias.
             </p>
 
             <div class="tabela-responsiva">

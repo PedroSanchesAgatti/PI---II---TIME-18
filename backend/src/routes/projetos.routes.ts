@@ -3,6 +3,8 @@ import { Router } from "express";
 import oracledb from "oracledb";
 import { conectarBanco } from "../database";
 
+import { escopoProjeto } from "../acesso";
+
 const router = Router();
 
 router.get("/projetos", async (req, res) => {
@@ -18,6 +20,7 @@ router.get("/projetos", async (req, res) => {
                     NOME AS "nome",
                     DESCRICAO AS "descricao"
                 FROM PROJETOS
+                WHERE ${escopoProjeto(res, "ID")}
                 ORDER BY ID
             `,
             {},

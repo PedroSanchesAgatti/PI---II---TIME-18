@@ -215,3 +215,6 @@ th {
     }
 
 }
+
+/* Respeita a visibilidade definida pelo controle de permissões e mensagens. */
+[hidden] { display: none !important; }

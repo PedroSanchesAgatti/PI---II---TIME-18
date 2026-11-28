@@ -8,7 +8,7 @@
 
 console.log("login.js carregado!");
 
-const API_URL = "http://localhost:3000";
+const API_URL = "";
 
 // ELEMENTOS DO FORMULÁRIO
 
@@ -41,13 +41,8 @@ if (!formulario || !campoSenha || !campoEmail ||
 
 } else {
 
-    // Se já estiver autenticado, vai direto para o dashboard.
-    const usuarioAutenticado =
-        sessionStorage.getItem("usuarioAutenticado");
-
-    if (usuarioAutenticado) {
-        window.location.href = "dashboard.html";
-    }
+    // Permite autenticar novamente após expiração ou reinício do servidor.
+    sessionStorage.removeItem("usuarioAutenticado");
 
     // ENVIO DO LOGIN
 
@@ -293,3 +288,13 @@ if (botaoMostrarSenha && campoSenha) {
 // INICIALIZAÇÃO
 
 validarSenha();
+
+// Identifica de forma visível os dados de demonstração.
+fetch('/ambiente').then(r => r.json()).then(a => {
+    if (!a.demo) return;
+    const aviso = document.createElement('div');
+    aviso.textContent = 'MODO DEMONSTRAÇÃO — dados fictícios, sem conexão com o Oracle';
+    aviso.setAttribute('role', 'status');
+    aviso.style.cssText = 'padding:10px;text-align:center;background:#fff2c6;color:#553600;font-weight:bold;';
+    document.body.prepend(aviso);
+}).catch(() => {});

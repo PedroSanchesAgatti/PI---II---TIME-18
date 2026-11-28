@@ -5,10 +5,9 @@
 */
 
 import express from "express";
-import cors from "cors";
 import "dotenv/config";
 import path from "path";
-import { fileURLToPath } from "url";
+import { proteger, encerrarSessao } from "./acesso";
 
 import loginRoutes from "./routes/login.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
@@ -21,16 +20,13 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 // Caminho da pasta frontend
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const frontendPath = path.resolve(__dirname, "../../frontend");
+const frontendPath = path.resolve(process.cwd(), "frontend");
 
 // ============================================================
 // CONFIGURAÇÕES
 // ============================================================
 
-app.use(cors());
+// API e frontend utilizam a mesma origem.
 app.use(express.json());
 
 // Disponibiliza os arquivos HTML, CSS e JavaScript do frontend
@@ -48,10 +44,21 @@ app.get("/", (req, res) => {
 // ROTAS DA API
 // ============================================================
 
+app.get("/ambiente", (_req, res) => res.json({ demo: process.argv.includes("--demo") }));
+app.use(proteger);
+app.post("/logout", encerrarSessao);
+app.get("/sessao", (_req, res) => res.json({ usuario: res.locals.usuario }));
 app.use(loginRoutes);
 app.use(dashboardRoutes);
 app.use(demandasRoutes);
 app.use(projetosRoutes);
+// Respostas consistentes para JSON inválido e falhas não tratadas.
+app.use((erro: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) return next(erro);
+    console.error(erro);
+    const status = erro.status === 400 || erro.status === 413 ? erro.status : 500;
+    return res.status(status).json({ mensagem: status === 400 ? "JSON inválido." : status === 413 ? "Requisição muito grande." : "Erro interno do servidor." });
+});
 
 // ============================================================
 // INICIALIZAÇÃO DO SERVIDOR
@@ -63,9 +70,9 @@ async function iniciarServidor(): Promise<void> {
 
         await conexao.close();
 
-        console.log("Teste de conexão com Oracle concluído!");
+        console.log(process.argv.includes("--demo") ? "MODO DEMONSTRAÇÃO: dados fictícios, sem Oracle." : "Teste de conexão com Oracle concluído!");
 
-        app.listen(PORT, () => {
+        app.listen(PORT, process.argv.includes("--demo") ? "127.0.0.1" : (process.env.HOST || "127.0.0.1"), () => {
             console.log(
                 `Servidor executando em http://localhost:${PORT}`
             );

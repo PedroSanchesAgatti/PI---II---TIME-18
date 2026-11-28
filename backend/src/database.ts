@@ -1,19 +1,15 @@
+/* PI II - Conexão Oracle configurável. Alterações assistidas por ChatGPT. */
 import oracledb from "oracledb";
+import "dotenv/config";
 
-export async function conectarBanco() {
-    try {
-        const conexao = await oracledb.getConnection({
-            user: "APP_DEMANDAS",
-            password: "Demanda2026",
-            connectString: "localhost:1521/FREEPDB1"
-        });
-
-        console.log("Conectado ao Oracle com sucesso!");
-
-        return conexao;
-
-    } catch (erro) {
-        console.error("Erro ao conectar ao Oracle:", erro);
-        throw erro;
+export async function conectarBanco(): Promise<oracledb.Connection> {
+    if (process.argv.includes('--demo')) {
+        const { conectarDemo } = await import('./demo');
+        return conectarDemo();
     }
+    const user = process.env.ORACLE_USER;
+    const password = process.env.ORACLE_PASSWORD;
+    const connectString = process.env.ORACLE_CONNECT_STRING || 'localhost:1521/FREEPDB1';
+    if (!user || !password) throw new Error('Configure ORACLE_USER e ORACLE_PASSWORD no arquivo .env (veja .env.example).');
+    return oracledb.getConnection({ user, password, connectString });
 }

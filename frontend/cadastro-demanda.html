@@ -72,6 +72,7 @@
                     <textarea
                         id="descricao"
                         name="descricao"
+                        maxlength="2000"
                         rows="5"
                         placeholder="Descreva detalhadamente a demanda"
                         required
@@ -166,11 +167,10 @@
                             type="date"
                             id="prazo"
                             name="prazo"
-                            required
                         >
 
                         <small>
-                            Escolha uma data válida. Feriados nacionais não são permitidos.
+                            Opcional. Quando informado, o prazo não pode ser feriado nacional.
                         </small>
 
                     </div>
