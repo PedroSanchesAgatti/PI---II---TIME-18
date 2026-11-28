@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "tsx watch backend/src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "dev:demo": "tsx watch backend/src/server.ts --demo",
+    "test:demo": "node --import tsx --test tests/demo.test.ts",
+    "db:usuario": "tsx scripts/criar-usuario.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",

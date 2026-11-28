@@ -32,7 +32,8 @@
 /* Resumo das demandas */
 
 .resumo {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
     gap: 20px;
     margin: 20px 0 25px;
 }

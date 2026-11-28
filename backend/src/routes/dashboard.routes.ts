@@ -8,6 +8,8 @@ import { Router } from "express";
 import oracledb from "oracledb";
 import { conectarBanco } from "../database";
 
+import { escopoProjeto } from "../acesso";
+
 const router = Router();
 
 router.get("/dashboard", async (req, res) => {
@@ -27,6 +29,7 @@ router.get("/dashboard", async (req, res) => {
                     SUM(CASE WHEN STATUS = 'Concluída' THEN 1 ELSE 0 END) AS "concluida",
                     SUM(CASE WHEN STATUS = 'Cancelada' THEN 1 ELSE 0 END) AS "cancelada"
                 FROM DEMANDAS
+                WHERE ${escopoProjeto(res, "PROJETO_ID")}
             `,
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -43,6 +46,7 @@ router.get("/dashboard", async (req, res) => {
                     SUM(CASE WHEN PRIORIDADE = 'Média' THEN 1 ELSE 0 END) AS "media",
                     SUM(CASE WHEN PRIORIDADE = 'Baixa' THEN 1 ELSE 0 END) AS "baixa"
                 FROM DEMANDAS
+                WHERE ${escopoProjeto(res, "PROJETO_ID")}
             `,
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -60,6 +64,7 @@ router.get("/dashboard", async (req, res) => {
                     SUM(CASE WHEN TIPO = 'Melhoria' THEN 1 ELSE 0 END) AS "melhoria",
                     SUM(CASE WHEN TIPO = 'Documentação' THEN 1 ELSE 0 END) AS "documentacao"
                 FROM DEMANDAS
+                WHERE ${escopoProjeto(res, "PROJETO_ID")}
             `,
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -71,16 +76,19 @@ router.get("/dashboard", async (req, res) => {
         const resultadoCriticas = await conexao.execute(
             `
                 SELECT
-                    ID AS "id",
-                    TITULO AS "titulo",
-                    DESCRICAO AS "descricao",
-                    PRIORIDADE AS "prioridade",
-                    STATUS AS "status",
-                    PRAZO_FINALIZACAO AS "prazo"
-                FROM DEMANDAS
-                WHERE PRIORIDADE = 'Crítica'
-                  AND STATUS NOT IN ('Concluída', 'Cancelada')
-                ORDER BY PRAZO_FINALIZACAO ASC
+                    D.ID AS "id",
+                    D.TITULO AS "titulo",
+                    D.DESCRICAO AS "descricao",
+                    D.PRIORIDADE AS "prioridade",
+                    D.STATUS AS "status",
+                    TO_CHAR(D.PRAZO_FINALIZACAO, 'YYYY-MM-DD') AS "prazo",
+                    D.RESPONSAVEL_ID AS "responsavelId",
+                    U.NOME AS "responsavelNome"
+                FROM DEMANDAS D
+                LEFT JOIN USUARIOS U ON U.ID = D.RESPONSAVEL_ID
+                WHERE ${escopoProjeto(res, 'D.PROJETO_ID')} AND D.PRIORIDADE = 'Crítica'
+                  AND D.STATUS NOT IN ('Concluída', 'Cancelada')
+                ORDER BY D.PRAZO_FINALIZACAO ASC
             `,
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -90,21 +98,26 @@ router.get("/dashboard", async (req, res) => {
         const resultadoPrazos = await conexao.execute(
             `
                 SELECT
-                    ID AS "id",
-                    TITULO AS "titulo",
-                    DESCRICAO AS "descricao",
-                    PRIORIDADE AS "prioridade",
-                    STATUS AS "status",
-                    PRAZO_FINALIZACAO AS "prazo"
-                FROM DEMANDAS
-                WHERE PRAZO_FINALIZACAO >= TRUNC(SYSDATE)
-                  AND PRAZO_FINALIZACAO < TRUNC(SYSDATE) + 8
-                  AND STATUS NOT IN ('Concluída', 'Cancelada')
-                ORDER BY PRAZO_FINALIZACAO ASC
+                    D.ID AS "id",
+                    D.TITULO AS "titulo",
+                    D.DESCRICAO AS "descricao",
+                    D.PRIORIDADE AS "prioridade",
+                    D.STATUS AS "status",
+                    TO_CHAR(D.PRAZO_FINALIZACAO, 'YYYY-MM-DD') AS "prazo",
+                    D.RESPONSAVEL_ID AS "responsavelId",
+                    U.NOME AS "responsavelNome"
+                FROM DEMANDAS D
+                LEFT JOIN USUARIOS U ON U.ID = D.RESPONSAVEL_ID
+                WHERE ${escopoProjeto(res, "D.PROJETO_ID")} AND D.PRAZO_FINALIZACAO >= TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'America/Sao_Paulo' AS DATE))
+                  AND D.PRAZO_FINALIZACAO < TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'America/Sao_Paulo' AS DATE)) + 8
+                  AND D.STATUS NOT IN ('Concluída', 'Cancelada')
+                ORDER BY D.PRAZO_FINALIZACAO ASC
             `,
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
+
+        res.setHeader("Cache-Control", "no-store");
 
         return res.status(200).json({
             total: Number(dadosStatus.total || 0),

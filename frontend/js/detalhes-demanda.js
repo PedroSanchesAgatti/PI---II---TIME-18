@@ -2,10 +2,10 @@
 /*
     Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: detalhes-demanda.js
-    Autor: informe o autor deste arquivo
+    Autoria original: confirmar com a equipe (não informada no ZIP)
 */
 
-const API = "http://localhost:3000";
+const API = "";
 
 const usuario = obterUsuarioAutenticado();
 
@@ -54,7 +54,7 @@ async function requisicao(caminho, opcoes = {}) {
     let resposta;
 
     try {
-        resposta = await fetch(`${API}${caminho}`, {
+        resposta = await apiFetch(`${API}${caminho}`, {
             ...opcoes,
             headers: {
                 ...(opcoes.headers || {})
@@ -100,9 +100,10 @@ function obterTransicoesPermitidas(statusAtual) {
         "Cancelada": []
     };
 
-    const membro = perfil === "membro";
+    const membro = perfil === "membro" || perfil === "membro da equipe";
 
     if (membro) {
+        if (Number(demandaAtual?.responsavelId) !== Number(usuario.id)) return [];
         const transicoesMembro = {
             "Aberta": ["Em andamento"],
             "Em andamento": ["Em revisão"],
@@ -249,6 +250,7 @@ async function carregarDemanda() {
         const botaoEditar = $("botao-editar");
 
         if (botaoEditar) {
+            botaoEditar.hidden = !["administrador", "lider", "lider de projeto"].includes(String(usuario.perfil).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase());
             botaoEditar.href =
                 `cadastro-demanda.html?id=${encodeURIComponent(id)}`;
         }

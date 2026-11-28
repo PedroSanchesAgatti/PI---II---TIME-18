@@ -1,7 +1,8 @@
+/* Projeto Integrador II - Time 18. Autoria original: confirmar com a equipe. */
 
 console.log("cadastro-demanda.js carregado!");
 
-const API_URL = "http://localhost:3000";
+const API_URL = "";
 
 const usuario = obterUsuarioAutenticado();
 
@@ -32,6 +33,14 @@ if (!usuario) {
 
     } else {
 
+        botaoSalvar.disabled = true;
+        let versaoUsuarios = 0;
+        campoProjeto.addEventListener("change", async () => {
+            botaoSalvar.disabled = true;
+            const versaoEsperada = versaoUsuarios + 1;
+            try { await carregarUsuarios(); if (versaoUsuarios === versaoEsperada) botaoSalvar.disabled = false; }
+            catch (erro) { mostrarMensagem(erro.message, "erro"); }
+        });
         iniciarFormulario();
 
         // ====================================================
@@ -41,12 +50,11 @@ if (!usuario) {
         async function iniciarFormulario() {
             try {
                 await carregarProjetos();
-                await carregarUsuarios();
-
                 if (modoEdicao) {
                     await carregarDemandaParaEdicao();
                     botaoSalvar.textContent = "Atualizar demanda";
-                }
+                } else { await carregarUsuarios(); }
+                botaoSalvar.disabled = false;
 
             } catch (erro) {
                 console.error("Erro ao iniciar formulário:", erro);
@@ -66,7 +74,7 @@ if (!usuario) {
             campoProjeto.innerHTML =
                 '<option value="">Carregando projetos...</option>';
 
-            const resposta = await fetch(`${API_URL}/projetos`);
+            const resposta = await apiFetch(`${API_URL}/projetos`);
             const dados = await resposta.json();
 
             if (!resposta.ok) {
@@ -120,7 +128,9 @@ if (!usuario) {
             campoResponsavel.innerHTML =
                 '<option value="">Não definido</option>';
 
-            const resposta = await fetch(`${API_URL}/usuarios`);
+            const versao = ++versaoUsuarios;
+            if (!campoProjeto.value) return;
+            const resposta = await apiFetch(`${API_URL}/usuarios?projetoId=${encodeURIComponent(campoProjeto.value)}`);
             const dados = await resposta.json();
 
             if (!resposta.ok) {
@@ -129,6 +139,7 @@ if (!usuario) {
                 );
             }
 
+            if (versao !== versaoUsuarios) return;
             const usuarios = Array.isArray(dados)
                 ? dados
                 : dados.usuarios || [];
@@ -162,7 +173,7 @@ if (!usuario) {
         // ====================================================
 
         async function carregarDemandaParaEdicao() {
-            const resposta = await fetch(
+            const resposta = await apiFetch(
                 `${API_URL}/demandas/${idDemanda}`
             );
 
@@ -205,6 +216,12 @@ if (!usuario) {
                 demanda.responsavel_id ??
                 demanda.RESPONSAVEL_ID;
 
+            await carregarUsuarios();
+            // Mantém visível uma atribuição antiga, mesmo se o vínculo foi removido.
+            if (responsavelId != null && !Array.from(campoResponsavel.options).some(o => o.value === String(responsavelId))) {
+                const opcao = new Option(`${demanda.responsavelNome || responsavelId} (sem vínculo atual)`, String(responsavelId));
+                campoResponsavel.add(opcao);
+            }
             campoResponsavel.value =
                 responsavelId !== undefined && responsavelId !== null
                     ? String(responsavelId)
@@ -287,11 +304,10 @@ if (!usuario) {
                 !tipo ||
                 !prioridade ||
                 !projeto ||
-                !prazo ||
                 !status
             ) {
                 mostrarMensagem(
-                    "Preencha todos os campos obrigatórios, incluindo o prazo.",
+                    "Preencha todos os campos obrigatórios.",
                     "erro"
                 );
                 return;
@@ -317,10 +333,13 @@ if (!usuario) {
                 responsavelId: responsavel
                     ? Number(responsavel)
                     : null,
-                prazo,
+                prazo: prazo || null,
                 usuarioId
             };
 
+            if (new TextEncoder().encode(titulo).length > 150 || new TextEncoder().encode(descricao).length > 2000) {
+                mostrarMensagem("Título até 150 bytes; descrição até 2000 bytes.", "erro"); return;
+            }
             botaoSalvar.disabled = true;
 
             botaoSalvar.textContent = modoEdicao
@@ -332,7 +351,7 @@ if (!usuario) {
                     ? `${API_URL}/demandas/${idDemanda}`
                     : `${API_URL}/demandas`;
 
-                const resposta = await fetch(url, {
+                const resposta = await apiFetch(url, {
                     method: modoEdicao ? "PUT" : "POST",
 
                     headers: {

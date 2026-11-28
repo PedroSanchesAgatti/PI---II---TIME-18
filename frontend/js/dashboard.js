@@ -6,9 +6,10 @@
     Projeto Integrador II - Engenharia de Software - 2026
 */
 
-const API_URL = "http://localhost:3000";
+const API_URL = "";
 
 const usuario = obterUsuarioAutenticado();
+let atualizando = false;
 
 if (!usuario) {
     window.location.href = "login.html";
@@ -24,7 +25,22 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    if (!usuario) return;
+
     carregarDashboard();
+
+    // Atualiza a tela periodicamente e ao retornar para a aba.
+    setInterval(() => {
+        if (!document.hidden) carregarDashboard();
+    }, 60000);
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) carregarDashboard();
+    });
+
+    window.addEventListener("pageshow", evento => {
+        if (evento.persisted) carregarDashboard();
+    });
 
     const botaoAtualizar = document.querySelector("#botao-atualizar");
 
@@ -40,7 +56,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 async function buscarDados(url) {
-    const resposta = await fetch(url);
+    const resposta = await apiFetch(url, { cache: "no-store" });
 
     let dados = {};
 
@@ -62,6 +78,8 @@ async function buscarDados(url) {
 }
 
 async function carregarDashboard() {
+    if (atualizando || !usuario) return;
+    atualizando = true;
     mostrarErro("");
     mostrarMensagem("Atualizando informações...");
 
@@ -94,6 +112,7 @@ async function carregarDashboard() {
                 : [];
 
             atualizarProximasDoPrazo(proximas, []);
+            atualizarCriticas(resultadoDashboard.value.criticasEmAberto || [], []);
         } else {
             throw resultadoDashboard.reason;
         }
@@ -115,7 +134,9 @@ async function carregarDashboard() {
                 ? resultadoDashboard.value.proximasDoPrazo
                 : [];
 
-            atualizarProximasDoPrazo(proximas, demandas);
+            // As listas de prazo e críticas usam apenas o snapshot retornado pelo dashboard.
+            atualizarProximasDoPrazo(proximas, []);
+            atualizarCriticas(resultadoDashboard.value.criticasEmAberto || [], []);
         } else {
             exibirLinhaVazia(
                 "lista-demandas-recentes",
@@ -124,7 +145,9 @@ async function carregarDashboard() {
             );
         }
 
-        mostrarMensagem("Informações atualizadas com sucesso.");
+        mostrarMensagem(resultadoDemandas.status === "fulfilled"
+            ? `Informações atualizadas às ${new Date().toLocaleTimeString("pt-BR")}.`
+            : "Indicadores atualizados, mas a lista completa de demandas não pôde ser consultada.");
 
     } catch (erro) {
         console.error("Erro ao carregar o Dashboard:", erro);
@@ -148,17 +171,28 @@ async function carregarDashboard() {
             4,
             "Não foi possível carregar os prazos."
         );
+        exibirLinhaVazia("lista-demandas-criticas", 4, "Não foi possível carregar as demandas críticas.");
+    } finally {
+        atualizando = false;
     }
 }
 
 function atualizarIndicadores(dados) {
     const status = dados.porStatus || {};
     const prioridades = dados.porPrioridade || {};
+    const tipos = dados.porTipo || {};
 
     definirTexto("total-demandas", dados.total);
     definirTexto("demandas-abertas", status.aberta);
     definirTexto("demandas-andamento", status.andamento);
     definirTexto("demandas-concluidas", status.concluida);
+    definirTexto("demandas-revisao", status.revisao);
+    definirTexto("demandas-canceladas", status.cancelada);
+
+    definirTexto("tipo-tarefa", tipos.tarefa);
+    definirTexto("tipo-defeito", tipos.defeito);
+    definirTexto("tipo-melhoria", tipos.melhoria);
+    definirTexto("tipo-documentacao", tipos.documentacao);
 
     definirTexto("prioridade-critica", prioridades.critica);
     definirTexto("prioridade-alta", prioridades.alta);
@@ -273,6 +307,29 @@ function atualizarProximasDoPrazo(proximas, demandasCompletas) {
             criarCelula(obterNomeResponsavel(completa))
         );
 
+        tabela.appendChild(linha);
+    });
+}
+
+// Exibe as demandas críticas ainda não finalizadas, retornadas pela API.
+function atualizarCriticas(criticas, demandasCompletas) {
+    const tabela = document.getElementById("lista-demandas-criticas");
+    if (!tabela) return;
+    tabela.replaceChildren();
+
+    if (!Array.isArray(criticas) || criticas.length === 0) {
+        exibirLinhaVazia("lista-demandas-criticas", 4, "Nenhuma demanda crítica em aberto.");
+        return;
+    }
+
+    const completas = new Map(demandasCompletas.map(d => [Number(d.id), d]));
+    criticas.forEach(demanda => {
+        const completa = completas.get(Number(demanda.id)) || demanda;
+        const linha = document.createElement("tr");
+        linha.appendChild(criarCelula(completa.titulo));
+        linha.appendChild(criarCelula(formatarData(completa.prazo)));
+        linha.appendChild(criarCelula(completa.status));
+        linha.appendChild(criarCelula(obterNomeResponsavel(completa)));
         tabela.appendChild(linha);
     });
 }

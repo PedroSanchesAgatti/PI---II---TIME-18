@@ -18,6 +18,9 @@ import { Router } from "express";
 import oracledb from "oracledb";
 import { conectarBanco } from "../database";
 
+import { escopoProjeto } from "../acesso";
+import { validarFeriado } from "../feriados";
+
 const router = Router();
 
 // ============================================================
@@ -47,11 +50,11 @@ const statusPermitidos = [
 ];
 
 function idValido(id: number): boolean {
-    return Number.isInteger(id) && id > 0;
+    return Number.isSafeInteger(id) && id > 0;
 }
 
 function prazoValido(prazo: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo) || Number(prazo.slice(0, 4)) < 1) {
         return false;
     }
 
@@ -146,6 +149,11 @@ async function buscarDemanda(
     return linhas?.[0] || null;
 }
 
+// Bloqueia a linha durante as alterações e a gravação do histórico.
+async function bloquearDemanda(conexao: oracledb.Connection, id: number): Promise<void> {
+    await conexao.execute('SELECT ID FROM DEMANDAS WHERE ID = :id FOR UPDATE', { id });
+}
+
 function transicaoStatusValida(
     statusAtual: string,
     novoStatus: string
@@ -184,7 +192,7 @@ router.get("/demandas", async (req, res) => {
             ordem = "desc"
         } = req.query;
 
-        const filtros: string[] = [];
+        const filtros: string[] = [escopoProjeto(res, "D.PROJETO_ID")];
         const binds: Record<string, any> = {};
 
         if (status) {
@@ -214,14 +222,14 @@ router.get("/demandas", async (req, res) => {
         }
 
         const camposOrdenacao: Record<string, string> = {
-            prioridade: "D.PRIORIDADE",
+            prioridade: "CASE D.PRIORIDADE WHEN 'Crítica' THEN 4 WHEN 'Alta' THEN 3 WHEN 'Média' THEN 2 WHEN 'Baixa' THEN 1 ELSE 0 END",
             dataCriacao: "D.DATA_CRIACAO",
             prazo: "D.PRAZO_FINALIZACAO",
             status: "D.STATUS"
         };
 
         const campoOrdenacao =
-            camposOrdenacao[String(ordenarPor)] ||
+            (Object.hasOwn(camposOrdenacao, String(ordenarPor)) ? camposOrdenacao[String(ordenarPor)] : undefined) ||
             "D.DATA_CRIACAO";
 
         const direcao =
@@ -256,7 +264,7 @@ router.get("/demandas", async (req, res) => {
                 LEFT JOIN USUARIOS U
                     ON U.ID = D.RESPONSAVEL_ID
                 ${where}
-                ORDER BY ${campoOrdenacao} ${direcao}
+                ORDER BY ${campoOrdenacao} ${direcao} NULLS LAST, D.ID DESC
             `,
             binds,
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -333,23 +341,26 @@ router.post("/demandas", async (req, res) => {
             !descricao ||
             !tipo ||
             !prioridade ||
-            !projetoId ||
-            !prazo
+            !projetoId
         ) {
             return res.status(400).json({
                 mensagem:
-                    "Título, descrição, tipo, prioridade, projeto e prazo são obrigatórios."
+                    "Título, descrição, tipo, prioridade, projeto são obrigatórios."
             });
         }
 
         if (
-            String(titulo).trim() === "" ||
-            String(descricao).trim() === ""
+            typeof titulo !== "string" || typeof descricao !== "string" ||
+            !titulo.trim() || !descricao.trim()
         ) {
             return res.status(400).json({
                 mensagem:
                     "Título e descrição não podem ficar vazios."
             });
+        }
+
+        if (Buffer.byteLength(titulo.trim(), "utf8") > 150 || Buffer.byteLength(descricao.trim(), "utf8") > 2000) {
+            return res.status(400).json({ mensagem: "Título limitado a 150 bytes e descrição a 2000 bytes (acentos podem ocupar mais de um byte)." });
         }
 
         if (!tiposPermitidos.includes(tipo)) {
@@ -364,7 +375,7 @@ router.post("/demandas", async (req, res) => {
             });
         }
 
-        if (!prazoValido(String(prazo))) {
+        if (prazo != null && prazo !== "" && !prazoValido(String(prazo))) {
             return res.status(400).json({
                 mensagem: "Prazo inválido. Utilize o formato AAAA-MM-DD."
             });
@@ -395,7 +406,7 @@ router.post("/demandas", async (req, res) => {
         }
 
         // Verifica o usuário que está cadastrando a demanda.
-        const usuarioIdNumero = Number(usuarioId);
+        const usuarioIdNumero = Number(res.locals.usuario.id);
 
         if (!idValido(usuarioIdNumero)) {
             return res.status(400).json({
@@ -432,14 +443,23 @@ router.post("/demandas", async (req, res) => {
         // Verifica se o responsável existe.
         if (responsavelIdNumero !== null) {
             const usuario = await conexao.execute(
-                `SELECT ID FROM USUARIOS WHERE ID = :id`,
-                { id: responsavelIdNumero }
+                `SELECT ID FROM USUARIOS WHERE ID = :id AND (PERFIL = 'Administrador' OR ID IN (SELECT USUARIO_ID FROM USUARIO_PROJETO WHERE PROJETO_ID = :projetoId))`,
+                { id: responsavelIdNumero, projetoId: projetoIdNumero }
             );
 
             if (!usuario.rows || usuario.rows.length === 0) {
                 return res.status(400).json({
-                    mensagem: "Responsável informado não existe."
+                    mensagem: "Responsável inexistente ou não vinculado ao projeto."
                 });
+            }
+        }
+
+        if (prazo) {
+            try {
+                const erroFeriado = await validarFeriado(String(prazo));
+                if (erroFeriado) return res.status(400).json({ mensagem: erroFeriado });
+            } catch (erro) {
+                return res.status(503).json({ mensagem: (erro as Error).message });
             }
         }
 
@@ -473,8 +493,8 @@ router.post("/demandas", async (req, res) => {
                 tipo,
                 prioridade,
                 projetoId: projetoIdNumero,
-                responsavelId: responsavelIdNumero,
-                prazo: String(prazo),
+                responsavelId: { val: responsavelIdNumero, type: oracledb.NUMBER },
+                prazo: prazo ? String(prazo) : null,
                 id: {
                     dir: oracledb.BIND_OUT,
                     type: oracledb.NUMBER
@@ -660,15 +680,15 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
             });
         }
 
-        if (!usuarioId || !idValido(Number(usuarioId))) {
+        if (!usuarioId || !idValido(Number(res.locals.usuario.id))) {
             return res.status(400).json({
                 mensagem: "Usuário inválido."
             });
         }
 
-        if (!texto || String(texto).trim() === "") {
+        if (typeof texto !== "string" || !texto.trim() || Buffer.byteLength(texto.trim(), "utf8") > 2000) {
             return res.status(400).json({
-                mensagem: "O comentário não pode estar vazio."
+                mensagem: "O comentário deve conter texto e ter até 2000 bytes."
             });
         }
 
@@ -687,7 +707,7 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
 
         const usuario = await conexao.execute(
             `SELECT ID FROM USUARIOS WHERE ID = :id`,
-            { id: Number(usuarioId) }
+            { id: Number(res.locals.usuario.id) }
         );
 
         if (!usuario.rows || usuario.rows.length === 0) {
@@ -712,17 +732,18 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
             `,
             {
                 demandaId,
-                usuarioId: Number(usuarioId),
+                usuarioId: Number(res.locals.usuario.id),
                 texto: String(texto).trim(),
                 id: {
                     dir: oracledb.BIND_OUT,
                     type: oracledb.NUMBER
                 }
             },
-            { autoCommit: true }
+            { autoCommit: false }
         );
 
         const id = (resultado.outBinds as any).id[0];
+        await conexao.execute("UPDATE DEMANDAS SET DATA_ATUALIZACAO = SYSTIMESTAMP WHERE ID = :id", { id: demandaId }, { autoCommit: false });
 
         const comentario = await conexao.execute(
             `
@@ -745,6 +766,7 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
         const linhas = comentario.rows as any[];
         const c = linhas?.[0];
 
+        await conexao.commit();
         return res.status(201).json({
             id: c.id,
             demandaId: c.demandaId,
@@ -894,22 +916,25 @@ router.put("/demandas/:id", async (req, res) => {
             !tipo ||
             !prioridade ||
             !status ||
-            !projetoId ||
-            !prazo
+            !projetoId
         ) {
             return res.status(400).json({
                 mensagem:
-                    "Título, descrição, tipo, prioridade, status, projeto e prazo são obrigatórios."
+                    "Título, descrição, tipo, prioridade, status, projeto são obrigatórios."
             });
         }
 
         if (
-            String(titulo).trim() === "" ||
-            String(descricao).trim() === ""
+            typeof titulo !== "string" || typeof descricao !== "string" ||
+            !titulo.trim() || !descricao.trim()
         ) {
             return res.status(400).json({
                 mensagem: "Título e descrição não podem ficar vazios."
             });
+        }
+
+        if (Buffer.byteLength(titulo.trim(), "utf8") > 150 || Buffer.byteLength(descricao.trim(), "utf8") > 2000) {
+            return res.status(400).json({ mensagem: "Título limitado a 150 bytes e descrição a 2000 bytes (acentos podem ocupar mais de um byte)." });
         }
 
         if (!tiposPermitidos.includes(tipo)) {
@@ -930,7 +955,7 @@ router.put("/demandas/:id", async (req, res) => {
             });
         }
 
-        if (!prazoValido(String(prazo))) {
+        if (prazo != null && prazo !== "" && !prazoValido(String(prazo))) {
             return res.status(400).json({
                 mensagem: "Prazo inválido. Utilize o formato AAAA-MM-DD."
             });
@@ -961,16 +986,20 @@ router.put("/demandas/:id", async (req, res) => {
         }
 
         const usuarioIdNumero =
-            usuarioId ? Number(usuarioId) : null;
+            Number(res.locals.usuario.id);
 
         conexao = await conectarBanco();
 
+        await bloquearDemanda(conexao, id);
         const demandaAtual = await buscarDemanda(conexao, id);
 
         if (!demandaAtual) {
             return res.status(404).json({
                 mensagem: "Demanda não encontrada."
             });
+        }
+        if (!res.locals.admin && !res.locals.projetos.includes(Number(demandaAtual.projetoId))) {
+            return res.status(403).json({ mensagem: "Demanda de projeto não vinculado." });
         }
 
         if (
@@ -994,15 +1023,15 @@ router.put("/demandas/:id", async (req, res) => {
             });
         }
 
-        if (responsavelIdNumero !== null) {
+        if (responsavelIdNumero !== null && (Number(demandaAtual.responsavelId) !== responsavelIdNumero || Number(demandaAtual.projetoId) !== projetoIdNumero)) {
             const usuario = await conexao.execute(
-                `SELECT ID FROM USUARIOS WHERE ID = :id`,
-                { id: responsavelIdNumero }
+                `SELECT ID FROM USUARIOS WHERE ID = :id AND (PERFIL = 'Administrador' OR ID IN (SELECT USUARIO_ID FROM USUARIO_PROJETO WHERE PROJETO_ID = :projetoId))`,
+                { id: responsavelIdNumero, projetoId: projetoIdNumero }
             );
 
             if (!usuario.rows || usuario.rows.length === 0) {
                 return res.status(400).json({
-                    mensagem: "Responsável informado não existe."
+                    mensagem: "Responsável inexistente ou não vinculado ao projeto."
                 });
             }
         }
@@ -1011,6 +1040,15 @@ router.put("/demandas/:id", async (req, res) => {
             return res.status(400).json({
                 mensagem: "Usuário responsável pela alteração inválido."
             });
+        }
+
+        if (prazo && String(prazo) !== demandaAtual.prazo) {
+            try {
+                const erroFeriado = await validarFeriado(String(prazo));
+                if (erroFeriado) return res.status(400).json({ mensagem: erroFeriado });
+            } catch (erro) {
+                return res.status(503).json({ mensagem: (erro as Error).message });
+            }
         }
 
         await conexao.execute(
@@ -1035,8 +1073,8 @@ router.put("/demandas/:id", async (req, res) => {
                 prioridade,
                 status,
                 projetoId: projetoIdNumero,
-                responsavelId: responsavelIdNumero,
-                prazo: String(prazo),
+                responsavelId: { val: responsavelIdNumero, type: oracledb.NUMBER },
+                prazo: prazo ? String(prazo) : null,
                 id
             },
             { autoCommit: false }
@@ -1050,7 +1088,7 @@ router.put("/demandas/:id", async (req, res) => {
             ["status", demandaAtual.status, status],
             ["projetoId", demandaAtual.projetoId, projetoIdNumero],
             ["responsavelId", demandaAtual.responsavelId, responsavelIdNumero],
-            ["prazo", demandaAtual.prazo, String(prazo)]
+            ["prazo", demandaAtual.prazo, prazo ? String(prazo) : null]
         ];
 
         for (const [campo, anterior, novo] of camposAlterados) {
@@ -1112,12 +1150,16 @@ router.delete("/demandas/:id", async (req, res) => {
 
         conexao = await conectarBanco();
 
+        await bloquearDemanda(conexao, id);
         const demanda = await buscarDemanda(conexao, id);
 
         if (!demanda) {
             return res.status(404).json({
                 mensagem: "Demanda não encontrada."
             });
+        }
+        if (!res.locals.admin && !res.locals.projetos.includes(Number(demanda.projetoId))) {
+            return res.status(403).json({ mensagem: "Demanda de projeto não vinculado." });
         }
 
         if (!transicaoStatusValida(demanda.status, "Cancelada")) {
@@ -1141,7 +1183,7 @@ router.delete("/demandas/:id", async (req, res) => {
         await registrarHistorico(
             conexao,
             id,
-            null,
+            res.locals.usuario.id,
             "status",
             demanda.status,
             "Cancelada"
@@ -1189,7 +1231,7 @@ router.patch("/demandas/:id/status", async (req, res) => {
             });
         }
 
-        const usuarioIdNumero = Number(usuarioId);
+        const usuarioIdNumero = Number(res.locals.usuario.id);
 
         if (!idValido(usuarioIdNumero)) {
             return res.status(400).json({
@@ -1228,12 +1270,16 @@ router.patch("/demandas/:id/status", async (req, res) => {
         }
 
         // Busca a demanda atual.
+        await bloquearDemanda(conexao, demandaId);
         const demanda = await buscarDemanda(conexao, demandaId);
 
         if (!demanda) {
             return res.status(404).json({
                 mensagem: "Demanda não encontrada."
             });
+        }
+        if (!res.locals.admin && !res.locals.projetos.includes(Number(demanda.projetoId))) {
+            return res.status(403).json({ mensagem: "Demanda de projeto não vinculado." });
         }
 
         if (demanda.status === status) {
@@ -1288,7 +1334,7 @@ router.patch("/demandas/:id/status", async (req, res) => {
         }
 
         // Membro só pode alterar demandas atribuídas a ele.
-        else if (perfil === "membro") {
+        else if (perfil === "membro" || perfil === "membro da equipe") {
             if (Number(demanda.responsavelId) !== usuarioIdNumero) {
                 return res.status(403).json({
                     mensagem:

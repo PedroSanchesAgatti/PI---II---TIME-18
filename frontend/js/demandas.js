@@ -7,7 +7,7 @@
 
 console.log("demandas.js carregado!");
 
-const API_URL = "http://localhost:3000";
+const API_URL = "";
 
 const usuario = obterUsuarioAutenticado();
 
@@ -296,7 +296,7 @@ async function carregarDemandas() {
     mensagemLista.textContent = "Carregando demandas...";
 
     try {
-        const resposta = await fetch(
+        const resposta = await apiFetch(
             `${API_URL}/demandas?${montarQuery()}`
         );
 
