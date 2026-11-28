@@ -1,0 +1,239 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Detalhes da Demanda | Sistema de Demandas</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/detalhes.css">
+
+    <script src="js/auth.js" defer></script>
+    <script src="js/detalhes-demanda.js" defer></script>
+</head>
+
+<body>
+
+    <header class="cabecalho">
+        <div class="logo">
+            <h1>Sistema de Demandas</h1>
+        </div>
+
+        <nav class="menu">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="demandas.html">Demandas</a>
+            <a href="cadastro-demanda.html">Nova Demanda</a>
+        </nav>
+    </header>
+
+    <main class="conteudo">
+
+        <section class="detalhes-demanda">
+
+            <h2>Detalhes da Demanda</h2>
+
+            <p class="descricao-pagina">
+                Visualize as informações e acompanhe o andamento da demanda selecionada.
+            </p>
+
+            <p id="mensagem-demanda" role="status" aria-live="polite">
+                Carregando informações da demanda...
+            </p>
+
+            <div
+                class="informacoes-demanda"
+                id="informacoes-demanda"
+                hidden
+            >
+
+                <div class="informacao">
+                    <span>Título</span>
+                    <strong id="titulo"></strong>
+                </div>
+
+                <div class="informacao">
+                    <span>Descrição</span>
+                    <strong id="descricao"></strong>
+                </div>
+
+                <div class="linha-informacoes">
+                    <div class="informacao">
+                        <span>Tipo da demanda</span>
+                        <strong id="tipo"></strong>
+                    </div>
+
+                    <div class="informacao">
+                        <span>Projeto associado</span>
+                        <strong id="projeto"></strong>
+                    </div>
+                </div>
+
+                <div class="linha-informacoes">
+                    <div class="informacao">
+                        <span>Prioridade</span>
+                        <strong id="prioridade"></strong>
+                    </div>
+
+                    <div class="informacao">
+                        <span>Status</span>
+                        <strong id="status"></strong>
+                    </div>
+                </div>
+
+                <div class="linha-informacoes">
+                    <div class="informacao">
+                        <span>Responsável</span>
+                        <strong id="responsavel"></strong>
+                    </div>
+
+                    <div class="informacao">
+                        <span>Prazo de finalização</span>
+                        <strong id="prazo"></strong>
+                    </div>
+                </div>
+
+                <div class="linha-informacoes">
+                    <div class="informacao">
+                        <span>Data de criação</span>
+                        <strong id="data-criacao"></strong>
+                    </div>
+
+                    <div class="informacao">
+                        <span>Última atualização</span>
+                        <strong id="data-atualizacao"></strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ALTERAÇÃO DE STATUS -->
+            <section id="area-alterar-status" hidden>
+
+                <h3>Alterar status da demanda</h3>
+
+                <form id="form-status">
+
+                    <div class="campo">
+                        <label for="novo-status">
+                            Novo status
+                        </label>
+
+                        <select id="novo-status" required>
+                            <option value="">
+                                Selecione um status
+                            </option>
+                        </select>
+                    </div>
+
+                    <p
+                        id="mensagem-status"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+
+                    <div class="acoes-formulario">
+                        <button
+                            type="submit"
+                            id="botao-alterar-status"
+                            class="botao botao-salvar"
+                        >
+                            Atualizar status
+                        </button>
+                    </div>
+
+                </form>
+
+            </section>
+
+            <div class="acoes-formulario">
+
+                <a
+                    href="demandas.html"
+                    class="botao botao-cancelar"
+                >
+                    Voltar para demandas
+                </a>
+
+                <a
+                    id="botao-editar"
+                    href="cadastro-demanda.html"
+                    class="botao botao-salvar"
+                >
+                    Editar demanda
+                </a>
+
+            </div>
+
+        </section>
+
+        <!-- COMENTÁRIOS -->
+        <section class="secao-comentarios">
+
+            <h2>Comentários</h2>
+
+            <p class="descricao-pagina">
+                Registre observações e acompanhe as conversas relacionadas a esta demanda.
+            </p>
+
+            <div id="lista-comentarios">
+                <p>Carregando comentários...</p>
+            </div>
+
+            <form id="form-comentario">
+
+                <div class="campo">
+                    <label for="texto-comentario">
+                        Escreva um comentário
+                    </label>
+
+                    <textarea
+                        id="texto-comentario"
+                        name="texto-comentario"
+                        maxlength="2000"
+                        rows="4"
+                        placeholder="Digite seu comentário..."
+                        required
+                    ></textarea>
+                </div>
+
+                <p
+                    id="mensagem-comentario"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+                <div class="acoes-formulario">
+                    <button
+                        type="submit"
+                        class="botao botao-salvar"
+                    >
+                        Enviar comentário
+                    </button>
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- HISTÓRICO -->
+        <section class="secao-historico">
+
+            <h2>Histórico de alterações</h2>
+
+            <p class="descricao-pagina">
+                Consulte as alterações realizadas nesta demanda.
+            </p>
+
+            <div id="lista-historico">
+                <p>Carregando histórico...</p>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

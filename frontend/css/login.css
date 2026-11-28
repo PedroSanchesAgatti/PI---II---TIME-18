@@ -1,0 +1,211 @@
+
+/* Estilos da tela de Login */
+
+/* Cabeçalho */
+
+.cabecalho {
+    background-color: #1f2937;
+    color: white;
+    padding: 20px 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Formulário de Login */
+
+.formulario-login {
+    display: flex;
+    flex-direction: column;
+
+    background-color: white;
+    padding: 35px;
+    border-radius: 8px;
+
+    width: 350px;
+    max-width: 100%;
+    margin: 40px auto;
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.formulario-login h2 {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.formulario-login p {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 15px;
+}
+
+/* Campos */
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+    width: 100%;
+}
+
+.campo label {
+    margin-bottom: 7px;
+    font-weight: bold;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    width: 100%;
+    padding: 11px;
+
+    border: 1px solid #ccc;
+    border-radius: 6px;
+
+    font-size: 15px;
+    font-family: Arial, sans-serif;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    outline: none;
+    border-color: #1f2937;
+}
+
+.campo textarea {
+    resize: vertical;
+}
+
+.campo small {
+    margin-top: 5px;
+    color: #666;
+}
+
+/* Botão de mostrar senha */
+
+#mostrarSenha {
+    align-self: flex-start;
+    margin-top: 8px;
+
+    padding: 5px 10px;
+
+    background-color: #e5e7eb;
+    color: #333;
+
+    border: none;
+    border-radius: 4px;
+
+    cursor: pointer;
+    font-size: 13px;
+}
+
+#mostrarSenha:hover {
+    background-color: #d1d5db;
+}
+
+/* Ações do formulário */
+
+.acoes-formulario {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.acoes-formulario button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.acoes-formulario button:hover {
+    opacity: 0.9;
+}
+
+/* Campo com erro */
+
+.campo input.invalido {
+    border-color: #dc2626;
+}
+
+/* Contador da senha */
+
+#contadorSenha {
+    margin-top: 5px;
+    color: #666;
+    font-size: 13px;
+}
+
+/* Indicador de força da senha */
+
+#forcaSenha {
+    display: block;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Requisitos da senha */
+
+.requisitos-senha {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.requisito {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid;
+    font-size: 13px;
+}
+
+.requisito.invalido {
+    background-color: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+}
+
+.requisito.valido {
+    background-color: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+}
+
+.requisito span {
+    font-weight: bold;
+    margin-right: 5px;
+}
+
+/* Mensagem de erro */
+
+#mensagem-login {
+    color: #dc2626;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+
+    .formulario-login {
+        width: 95%;
+        padding: 25px 20px;
+        margin: 25px auto;
+    }
+
+    .requisitos-senha {
+        grid-template-columns: 1fr;
+    }
+
+    .cabecalho {
+        padding: 18px;
+    }
+
+}

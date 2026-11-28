@@ -1,0 +1,100 @@
+
+/*
+    Arquivo: demandas.css
+    Tela: Listagem de Demandas
+    Projeto Integrador II - 2026
+*/
+
+/* Filtros */
+
+.filtros {
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+
+    display: flex;
+    gap: 20px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.filtros .campo {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+.filtros .campo input {
+    width: 190px;
+}
+
+.filtros .campo select {
+    min-width: 150px;
+}
+
+.conteudo h2 {
+    margin-bottom: 20px;
+}
+
+/* Lista de demandas */
+
+.lista-demandas {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.lista-demandas table {
+    width: 100%;
+    background-color: white;
+    border-collapse: collapse;
+}
+
+.lista-demandas th,
+.lista-demandas td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+    font-size: 14px;
+}
+
+.lista-demandas th {
+    background-color: #1f2937;
+    color: white;
+}
+
+.lista-demandas tr:hover {
+    background-color: #f0f0f0;
+}
+
+/* Links da tabela */
+
+.lista-demandas a {
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.lista-demandas a:hover {
+    text-decoration: underline;
+}
+
+/* Responsividade */
+
+@media (max-width: 768px) {
+
+    .filtros {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .filtros .campo input,
+    .filtros .campo select {
+        width: 100%;
+    }
+
+    .lista-demandas table {
+        min-width: 750px;
+    }
+
+}
