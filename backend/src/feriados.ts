@@ -1,4 +1,4 @@
-/* PI II - Validação de feriados nacionais no backend. Alterações assistidas por ChatGPT. */
+/* PI II - Validação de feriados nacionais no backend. Alterações feitas por Gabriel Castro Hyan Sedia Victor. */
 export async function validarFeriado(prazo: string): Promise<string | null> {
     if (!prazo) return null;
     if (process.argv.includes('--demo')) {
