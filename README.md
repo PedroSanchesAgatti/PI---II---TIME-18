@@ -1,110 +1,211 @@
 # Sistema de Acompanhamento de Demandas de Desenvolvimento
 
-## Sobre o Projeto
+Aplicação académica do **Projeto Integrador II — Time 18**, criada para registar e acompanhar demandas de desenvolvimento de software. Permite gerir prioridades, responsáveis, projetos e estados, bem como comentários, histórico de alterações, pesquisa, filtros e indicadores num dashboard.
 
-O **Sistema de Acompanhamento de Demandas de Desenvolvimento** é uma aplicação desenvolvida como parte do componente curricular **Projeto Integrador II**. Seu objetivo é facilitar o cadastro, a organização e o acompanhamento de demandas relacionadas ao desenvolvimento de projetos de software.
-
-A plataforma permite registrar demandas, definir prioridades, acompanhar seus status, atribuir responsáveis e consultar o histórico de alterações, contribuindo para uma melhor organização e gestão das atividades da equipe.
-
-## Funcionalidades
-
-- Cadastro e consulta de demandas.
-- Edição de informações das demandas.
-- Definição de tipos e prioridades.
-- Atribuição de responsáveis e projetos.
-- Atualização e acompanhamento do status das demandas.
-- Registro de comentários.
-- Histórico de alterações.
-- Filtros, pesquisa e ordenação de demandas.
-- Dashboard com indicadores e informações gerais.
-- Controle de acesso conforme o perfil do usuário.
-
-## Tecnologias Utilizadas
+## Tecnologias
 
 - **Frontend:** HTML, CSS e JavaScript.
+
 - **Backend:** Node.js, TypeScript e Express.
-- **Banco de Dados:** Oracle Database.
-- **Controle de Versão:** Git e GitHub.
 
-## Equipe de Desenvolvimento
+- **Base de dados oficial:** Oracle Database.
 
-**PI - II - TIME 18**
+- **Modo de demonstração:** SQLite em memória, integrado no Node.js.
 
-### Integrantes
+## Requisitos
 
-- Gabriel Castro Alves
-- Hyan Victor Sedia dos Santos
-- Júlia Andrade Guarnieri
-- Larissa Souza Quito Sampaio
-- Pedro Henrique Sanches Agatti Godoy
+- Node.js **22 ou superior** e npm. O modo de demonstração utiliza o módulo `node:sqlite`, incluído no Node.js.
 
-## Informações Acadêmicas
+- Git, para clonar o repositório.
 
-| Informação | Descrição |
-|---|---|
-| Componente Curricular | Projeto Integrador II |
-| Instituição | Pontifícia Universidade Católica de Campinas (PUC-Campinas) |
-| Curso | Engenharia de Software |
-| Semestre | 2º Semestre – 1º Ano |
-| Professora Orientadora | Profa. Renata Antonia Tadeu Arantes |
-| Local | Campinas – SP |
-| Ano | 2026 |
+- Para a execução oficial: acesso de rede ao servidor Oracle, credenciais de uma conta de aplicação e SQL Developer (ou ferramenta equivalente) para preparar e verificar o esquema.
 
----
+- Acesso à Internet para validar feriados nacionais quando é definido ou alterado um prazo.
 
-**Projeto desenvolvido para fins acadêmicos como parte das atividades do curso de Engenharia de Software.**
+> O modo de demonstração não necessita de Oracle. Os dados são fictícios e ficam apenas em memória.
 
-## Instalação e execução — Windows / VS Code
+## 1. Obter o projeto e instalar dependências
 
-Abra a pasta raiz (onde está o `package.json`) no VS Code. Utilize Node.js 24 LTS (o modo de demonstração utiliza `node:sqlite`). No terminal:
+Clone o repositório e entre na pasta do projeto, que contém o `package.json`:
 
-```powershell
-npm install
+```bash
+git clone https://github.com/PedroSanchesAgatti/PI---II---TIME-18.git
+cd PI---II---TIME-18
+npm ci
 ```
 
-### Demonstração local, sem Oracle
+Se não tiver o Git instalado, descarregue o repositório como ZIP no GitHub, extraia-o e abra a pasta raiz do projeto num terminal.
 
-```powershell
+## 2. Executar a demonstração local sem Oracle
+
+Na pasta raiz, execute:
+
+```bash
 npm run dev:demo
 ```
 
-Abra **http://localhost:3000**. Use uma das contas fictícias:
+Abra [http://localhost:3000](http://localhost:3000). O modo de demonstração inicia o servidor apenas em `127.0.0.1` e utiliza estas contas fictícias:
 
-| Perfil | E-mail | Senha |
-|---|---|---|
-| Administrador | admin@demo.com | Demo@123 |
-| Líder | lider@demo.com | Demo@123 |
-| Membro | membro@demo.com | Demo@123 |
+- **Administrador:** `admin@demo.com` — palavra-passe `Demo@123`.
 
-O banco em memória é descartável, reiniciado quando o servidor reinicia. Não envia nada ao Oracle. A validação de feriados usa um conjunto fixo simulado nesse modo; não é o calendário completo. O dashboard apresenta prazos entre hoje e os próximos sete dias inclusive; exclui concluídas, canceladas e atrasadas. O modo demo não substitui o teste da entrega com o Oracle.
+- **Líder:** `lider@demo.com` — palavra-passe `Demo@123`.
 
-### Execução oficial com Oracle (banco existente)
+- **Membro:** `membro@demo.com` — palavra-passe `Demo@123`.
 
-1. Pare o servidor antigo. Guarde uma cópia do projeto anterior, incluindo o `.env` que já funciona (não publique esse arquivo).
-2. No SQL Developer, use a conexão **PI**; confira o usuário, faça backup das seis tabelas e verifique os gatilhos existentes com `database/verificacao-oracle.sql` (F5). Se já houver gatilhos de auditoria ou de regras das demandas, revise-os com a equipe antes de instalar outros; não desabilite nem apague automaticamente gatilhos existentes.
-3. Execute **`database/migracao-oracle.sql`** (F5) nessa mesma conexão. Não execute `schema-oracle.sql` sobre o banco existente. A migração mantém os registros, torna o prazo opcional, amplia o histórico, cria índices e protege o ciclo de vida e a preservação do histórico. DDL Oracle implica commit; se ocorrer erro, pare, examine o resultado e consulte a equipe antes de repetir.
-4. Rode novamente `database/verificacao-oracle.sql`. Confirme `NULLABLE=Y` para PRAZO_FINALIZACAO, capacidade de 4000 bytes no histórico e os dois gatilhos novos habilitados e válidos.
-5. Copie o `.env` que funcionou anteriormente para a nova pasta (raiz que contém package.json). Se não tiver, copie `.env.example` para `.env`, preencha ORACLE_USER e ORACLE_PASSWORD. A conexão da equipe confirmada anteriormente usa host 172.16.12.14, porta 1521, SID xe, descritor completo em `.env.example`.
-6. Execute `npm install` e `npm run dev`. Acesse http://localhost:3000. Use o login real cadastrado na tabela USUARIOS, diferente das credenciais do SQL Developer.
-7. A BrasilAPI precisa de internet para validar novos prazos; se estiver indisponível, a operação que define um prazo será bloqueada. Cadastro sem prazo e alterações sem mudança do prazo não dependem da API.
+Os registos são reiniciados quando o servidor pára. Este modo não lê nem grava dados no Oracle. A validação de feriados é simulada e não representa o calendário oficial completo; use a execução com Oracle para validar a integração real.
 
-**Banco novo, vazio:** apenas nesse caso execute `database/schema-oracle.sql`, depois `database/migracao-oracle.sql`. Cadastre os projetos necessários no SQL Developer e os usuários reais. Não execute o script de criação sobre o esquema existente.
+Para parar o servidor, prima `Ctrl+C` no terminal.
 
-### Usuários e vínculos
+## 3. Configurar a ligação ao Oracle
 
-O script original fornecido contém apenas um INSERT de administrador. Confira os perfis reais usando `database/verificacao-oracle.sql`. Se faltarem contas de líder ou membro, a equipe pode criar contas reais com o utilitário abaixo (não usa senha em texto puro e imprime uma senha aleatória). Use o ID verdadeiro do projeto e e-mail/nome reais; os valores abaixo são apenas exemplos, não são executados automaticamente.
+A execução oficial usa uma base de dados Oracle acessível a partir do computador onde o backend será executado. Obtenha com o responsável pela base de dados os valores corretos para utilizador, palavra-passe e endereço de ligação. O exemplo incluído no repositório pode conter valores específicos do ambiente da equipa; confirme-os e substitua-os pelos valores autorizados para o seu ambiente.
 
-```powershell
-npm run db:usuario -- --nome "Nome do líder" --email lider@example.com --perfil Lider --projeto 1
-npm run db:usuario -- --nome "Nome do membro" --email membro@example.com --perfil Membro --projeto 1
+Na pasta raiz, crie o ficheiro `.env` a partir do modelo:
+
+**Windows PowerShell**
+
+```
+Copy-Item .env.example .env
 ```
 
-Para vincular usuários já existentes a outros projetos, use `database/vincular-usuario.sql`, editando os IDs. Não crie contas duplicadas. Para migrar senhas antigas para hash scrypt após login, configure `ORACLE_UPGRADE_PASSWORDS=true` no `.env` **somente depois de backup e de substituir a versão antiga em todos os ambientes**. A nova versão continua aceitando as senhas anteriores e as armazenadas com hash; a versão antiga não consegue autenticar senhas já convertidas. Troque a senha inicial de administrador divulgada anteriormente por uma senha privada conforme o procedimento da equipe.
+**Linux ou macOS**
 
-### Validação antes da banca
+```bash
+cp .env.example .env
+```
 
-- `npm run build` verifica a compilação TypeScript; `npm start` executa o build.
-- `npm run test:demo` executa testes HTTP locais (porta 3391) com banco em memória. Não testa PL/SQL nem BrasilAPI real.
-- Teste manualmente no Oracle os três perfis, o ciclo de status, o cadastro sem prazo, a recusa de feriado, a edição de descrição com mais de 500 bytes, a persistência, o histórico e o dashboard.
-- Sessões ficam no servidor e expiram após oito horas ou reinício. Use HTTPS e COOKIE_SECURE=true em implantação HTTPS. A autorização de projeto e o histórico são aplicados nas rotas; alterações feitas diretamente por SQL não ganham autoria automaticamente. Não use DML direto para alterar demandas durante o uso do sistema.
-- Confirme e preencha os autores reais nos cabeçalhos; mantenha o histórico Git, confira o nome do repositório e registros no GitHub Projects, e crie a tag `1.0.0-final` após validação.
+Edite `.env` e configure, pelo menos, as seguintes variáveis:
+
+```
+ORACLE_USER=utilizador_da_aplicacao
+ORACLE_PASSWORD=palavra_passe
+ORACLE_CONNECT_STRING="(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=servidor)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=servico)))"
+PORT=3000
+ORACLE_UPGRADE_PASSWORDS=false
+```
+
+Use o descritor fornecido pelo administrador da base de dados. Dependendo da instalação, a ligação pode usar `SERVICE_NAME` ou `SID`; não invente esses valores. Também pode ser usado o formato `host:porta/nome_do_servico`, se for o formato disponibilizado para o ambiente.
+
+`PORT` é a porta HTTP da aplicação e, se for omitida, é usada a porta `3000`. `HOST` é opcional; por predefinição, o servidor oficial escuta apenas em `127.0.0.1`. Só altere essa exposição de rede quando a infraestrutura o exigir e estiver protegida por firewall ou proxy adequado. `COOKIE_SECURE` é opcional e deve ser definido como `true` quando a aplicação for servida por HTTPS.
+
+O ficheiro `.env` contém segredos e não deve ser enviado para o GitHub, partilhado ou incluído em capturas de ecrã. Guarde-o na pasta raiz, ao lado do `package.json`.
+
+## 4. Preparar o esquema Oracle
+
+Execute os scripts na conta/esquema Oracle correto. Antes de alterar uma base de dados existente, confirme que está ligado ao esquema esperado e faça uma cópia de segurança das tabelas. Os comandos DDL Oracle podem efetuar `COMMIT` implícito; não conte com um rollback global da migração.
+
+### Base de dados existente
+
+1. No SQL Developer, abra a ligação autorizada ao esquema da aplicação.
+
+1. Execute `database/verificacao-oracle.sql` (F5) e confirme o esquema, as seis tabelas e os gatilhos existentes. Reveja eventuais gatilhos de auditoria ou de regras de demandas com a equipa antes de prosseguir, para evitar duplicação ou conflito.
+
+1. Faça uma cópia de segurança das tabelas `USUARIOS`, `PROJETOS`, `USUARIO_PROJETO`, `DEMANDAS`, `COMENTARIOS` e `HISTORICO_DEMANDAS`.
+
+1. Execute `database/migracao-oracle.sql` (F5) na mesma ligação. **Não execute ****`database/schema-oracle.sql`**** sobre uma base de dados que já tenha tabelas.** Se ocorrer um erro, pare, examine a mensagem e confirme o estado do esquema antes de tentar novamente.
+
+1. Volte a executar `database/verificacao-oracle.sql` e confirme que a migração terminou, que `PRAZO_FINALIZACAO` permite `NULL` e que os gatilhos `TRG_PI_DEMANDA_REGRAS` e `TRG_PI_HIST_PROTEGER` estão válidos.
+
+A migração foi concebida para o esquema esperado pelo projeto. Não apaga tabelas nem dados, mas altera a estrutura e instala gatilhos; faça sempre a cópia de segurança e valide o resultado.
+
+### Esquema Oracle novo e vazio
+
+Use esta opção apenas num esquema vazio dedicado à aplicação:
+
+1. Execute `database/schema-oracle.sql`.
+
+1. Execute `database/migracao-oracle.sql`.
+
+1. Execute `database/verificacao-oracle.sql` e verifique o resultado.
+
+1. Crie os projetos necessários e as contas reais de utilizador. Os scripts SQL não criam dados de demonstração nem projetos de produção automaticamente.
+
+## 5. Criar contas reais de utilizador
+
+A autenticação da aplicação usa as contas da tabela `USUARIOS`; não usa o utilizador Oracle configurado em `.env` como conta de login. O utilitário abaixo cria uma conta com palavra-passe aleatória, armazenada com hash, e mostra essa palavra-passe no terminal uma única vez. Guarde-a num local seguro.
+
+Criar um administrador sem o associar a um projeto:
+
+```bash
+npm run db:usuario -- --nome "Nome do administrador" --email admin@example.com --perfil Administrador
+```
+
+Criar um líder ou membro associado a um projeto existente (substitua `ID_DO_PROJETO` pelo ID real):
+
+```bash
+npm run db:usuario -- --nome "Nome do líder" --email lider@example.com --perfil Lider --projeto ID_DO_PROJETO
+npm run db:usuario -- --nome "Nome do membro" --email membro@example.com --perfil Membro --projeto ID_DO_PROJETO
+```
+
+O utilitário liga-se à base de dados Oracle configurada em `.env`; não funciona no modo de demonstração. Para associar uma conta existente a outro projeto, reveja e utilize o modelo `database/vincular-usuario.sql`, substituindo os IDs apenas depois de os confirmar. Evite criar contas duplicadas.
+
+`ORACLE_UPGRADE_PASSWORDS` mantém-se como `false` por predefinição. Só ative a migração automática das palavras-passe antigas para hash depois de fazer cópia de segurança e atualizar todas as instâncias da aplicação: uma versão antiga do sistema pode não conseguir autenticar palavras-passe já convertidas.
+
+## 6. Executar a aplicação com Oracle
+
+Depois de preparar a base de dados, configurar `.env` e confirmar que o servidor da aplicação consegue alcançar o Oracle, inicie o modo de desenvolvimento:
+
+```bash
+npm run dev
+```
+
+O backend testa a ligação ao Oracle antes de iniciar. Quando o servidor arrancar, abra [http://localhost:3000](http://localhost:3000) (ou a porta definida em `PORT`) e entre com uma conta real registada em `USUARIOS`.
+
+A aplicação serve o frontend e a API na mesma origem. Se não conseguir ligar-se, confirme o acesso à rede/VPN, o endereço e a porta Oracle, o `SERVICE_NAME` ou `SID`, o utilizador, a palavra-passe e as permissões sobre as tabelas.
+
+Para uma execução compilada:
+
+```bash
+npm run build
+npm start
+```
+
+`npm run build` compila o backend TypeScript para `dist/`. `npm start` executa essa compilação e requer o `.env` válido e uma ligação Oracle acessível.
+
+## 7. Testes e validação
+
+Execute os testes automatizados do modo de demonstração com:
+
+```bash
+npm run test:demo
+```
+
+Para validar a compilação sem iniciar o servidor:
+
+```bash
+npm run build
+```
+
+Os testes automáticos cobrem fluxos HTTP no modo de demonstração; não substituem testes de integração com Oracle nem validam a resposta real da API de feriados. Para validar a execução oficial, teste com contas e dados autorizados os perfis, o fluxo de estados, os comentários, o histórico e os prazos.
+
+## Notas de operação e segurança
+
+- A validação de feriados usa a BrasilAPI e requer Internet ao definir ou alterar um prazo. Se o serviço estiver indisponível, essa operação pode falhar. No modo demo, a verificação é simulada.
+
+- As sessões expiram após oito horas e são guardadas no servidor; reiniciar o processo termina as sessões existentes.
+
+- Em produção, use HTTPS, defina `COOKIE_SECURE=true` e não exponha diretamente o servidor sem os controlos de rede apropriados.
+
+- Não altere demandas diretamente por SQL enquanto o sistema estiver em uso. O backend regista a autoria e o histórico nas operações feitas pela aplicação.
+
+- Nunca publique credenciais reais, palavras-passe geradas ou ficheiros `.env`.
+
+## Equipa e contexto académico
+
+**PI — II — Time 18**
+
+- Gabriel Castro Alves
+
+- Hyan Victor Sedia dos Santos
+
+- Júlia Andrade Guarnieri
+
+- Larissa Souza Quito Sampaio
+
+- Pedro Henrique Sanches Agatti Godoy
+
+Projeto desenvolvido no componente curricular **Projeto Integrador II**, do curso de **Engenharia de Software** da **PUC-Campinas**, no 2.º semestre do 1.º ano, em 2026, sob orientação da Profa. Renata Antonia Tadeu Arantes.
+
+---
+
+Projeto desenvolvido para fins académicos.
