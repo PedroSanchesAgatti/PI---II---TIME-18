@@ -1,4 +1,4 @@
-/* PI II - Conexão Oracle configurável. Alterações assistidas por ChatGPT. */
+/* PI II - Conexão Oracle configurável. Alterações feitas por Hyan Victor e Gabriel Castro. */
 import oracledb from "oracledb";
 import "dotenv/config";
 
