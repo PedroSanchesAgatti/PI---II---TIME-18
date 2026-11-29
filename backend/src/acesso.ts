@@ -59,4 +59,34 @@ const perfil = perfilNormalizado(usuario.perfil);
     res.locals.membro = membro;
     res.locals.projetos = [];
     res.setHeader('Cache-Control', 'no-store');
-   
+    // Não confiar no ID de autoria informado pelo navegador.
+    if (['POST','PUT','PATCH'].includes(req.method) && caminho !== '/logout' && (!req.body || typeof req.body !== 'object' || Array.isArray(req.body))) return res.status(400).json({ mensagem: 'Envie um objeto JSON válido.' });
+    if (req.body && typeof req.body === 'object') req.body.usuarioId = usuario.id;
+    if (caminho === '/logout' || caminho === '/sessao') return next();
+    let conexao: oracledb.Connection | undefined;
+    try {
+        if (!admin) {
+            conexao = await conectarBanco();
+            const vinculos = await conexao.execute('SELECT PROJETO_ID AS "id" FROM USUARIO_PROJETO WHERE USUARIO_ID = :id', { id: usuario.id }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+            res.locals.projetos = (vinculos.rows as any[] || []).map(v => Number(v.id)).filter(v => Number.isSafeInteger(v) && v > 0);
+        }
+        if (caminho === '/demandas' && req.method === 'POST' || /^\/demandas\/\d+$/.test(caminho) && req.method === 'PUT') {
+            if (membro) return res.status(403).json({ mensagem: 'Seu perfil não pode cadastrar ou editar demandas.' });
+            if (!admin && !res.locals.projetos.includes(Number(req.body?.projetoId))) return res.status(403).json({ mensagem: 'Projeto não vinculado ao usuário.' });
+        }
+        const detalhe = caminho.match(/^\/demandas\/([^/]+)(?:\/|$)/);
+        if (detalhe && !/^\d+$/.test(detalhe[1])) return res.status(400).json({ mensagem: "ID inválido." });
+        if (detalhe && !admin) {
+            const resultado = await conexao!.execute('SELECT PROJETO_ID AS "projetoId", RESPONSAVEL_ID AS "responsavelId" FROM DEMANDAS WHERE ID = :id', { id: Number(detalhe[1]) }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+            const demanda = (resultado.rows as any[])?.[0];
+            if (!demanda) return res.status(404).json({ mensagem: 'Demanda não encontrada.' });
+            if (!res.locals.projetos.includes(Number(demanda.projetoId))) return res.status(403).json({ mensagem: 'Demanda de projeto não vinculado.' });
+            if (membro && (['PUT','DELETE'].includes(req.method) || req.method === 'PATCH' && Number(demanda.responsavelId) !== usuario.id)) return res.status(403).json({ mensagem: 'Seu perfil não pode realizar esta alteração.' });
+        }
+    } catch (erro) {
+        console.error('Erro ao verificar permissões:', erro);
+        return res.status(500).json({ mensagem: 'Não foi possível verificar permissões.' });
+    } finally { if (conexao) await conexao.close(); }
+    return next();
+}
+
