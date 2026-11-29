@@ -1,4 +1,4 @@
-/* PI II - Hash de senha com salt. Alteração assistida; autoria original não atribuída. */
+/* PI II - Hash de senha com salt. Alterações feitas por Gabriel Castro Hyan Sedia Victor. */
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 export function gerarHash(senha: string): string {
     const salt = randomBytes(16).toString('hex');
