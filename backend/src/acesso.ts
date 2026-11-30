@@ -1,4 +1,4 @@
-/* PI II - Controle de sessão e permissões. Autoria das alterações: assistência ChatGPT; validar com a equipe. */
+/* PI II - Controle de sessão e permissões. . */
 import { randomBytes } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import oracledb from 'oracledb';
