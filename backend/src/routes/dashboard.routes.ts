@@ -2,6 +2,7 @@
 /*
     Rota do Dashboard
     Projeto Integrador II - Engenharia de Software - 2026
+    autor: Hyan victor
 */
 
 import { Router } from "express";
