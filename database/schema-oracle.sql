@@ -1,4 +1,4 @@
--- PI II - Time 18. Esquema baseado no SQL enviado pela equipe em 27/11/2026.
+-- PI II - Time 18.
 -- Execute APENAS em um esquema Oracle vazio; não substitui o banco existente.
 -- Conferir tipos e restrições com o banco oficial da equipe antes de migrar.
 CREATE TABLE USUARIOS (
