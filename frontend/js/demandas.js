@@ -1,8 +1,10 @@
 
 /*
+    Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: demandas.js
     Tela: Listagem de Demandas
-    Projeto Integrador II - Engenharia de Software - 2026
+    Autora: Júlia Guarnieri
+    Funcionalidade: Listagem, filtragem e exibição de demandas.
 */
 
 console.log("demandas.js carregado!");
@@ -84,6 +86,8 @@ if (!usuario) {
 
     carregarDemandas();
 }
+// Autoria: Júlia Guarnieri
+// Valida os filtros informados pelo usuário antes de realizar a busca.
 
 function validarFiltros() {
     let valido = true;
@@ -121,6 +125,8 @@ function validarFiltros() {
     return valido;
 }
 
+// Autoria: Júlia Guarnieri
+// Exibe mensagens de erro nos campos que possuem valores inválidos.
 function exibirErro(elementoErro, campo, mensagem) {
     if (elementoErro) {
         elementoErro.textContent = mensagem;
@@ -130,7 +136,8 @@ function exibirErro(elementoErro, campo, mensagem) {
         campo.classList.add("invalido");
     }
 }
-
+// Autoria: Júlia Guarnieri
+// Limpa as mensagens de erro e remove os destaques dos campos inválidos.
 function limparErros() {
     [
         campoStatus,
@@ -151,6 +158,9 @@ function limparErros() {
 
     mostrarMensagem("");
 }
+
+// Autoria: Júlia Guarnieri
+// Monta os parâmetros da URL de acordo com os filtros selecionados.
 
 function montarQuery() {
     const params = new URLSearchParams();
@@ -182,6 +192,8 @@ function montarQuery() {
     return params.toString();
 }
 
+// Autoria: Júlia Guarnieri
+// Formata as datas recebidas da API para o padrão brasileiro.
 function formatarData(data) {
     if (!data) {
         return "—";
@@ -197,12 +209,16 @@ function formatarData(data) {
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
 
+// Autoria: Júlia Guarnieri
+// Cria uma célula da tabela e define seu conteúdo.
 function criarCelula(texto) {
     const td = document.createElement("td");
     td.textContent = texto ?? "—";
     return td;
 }
 
+// Autoria: Júlia Guarnieri
+// Obtém o nome do projeto associado à demanda.
 function obterNomeProjeto(demanda) {
     if (demanda.projeto?.nome) {
         return demanda.projeto.nome;
@@ -214,7 +230,8 @@ function obterNomeProjeto(demanda) {
 
     return "—";
 }
-
+// Autoria: Júlia Guarnieri
+// Obtém o nome do responsável pela demanda.
 function obterNomeResponsavel(demanda) {
     if (demanda.responsavel?.nome) {
         return demanda.responsavel.nome;
@@ -230,7 +247,8 @@ function obterNomeResponsavel(demanda) {
 
     return "Sem responsável";
 }
-
+// Autoria: Júlia Guarnieri
+// Monta e exibe as demandas recebidas na tabela da tela.
 function renderizar(demandas) {
     tabela.replaceChildren();
 
@@ -279,6 +297,8 @@ function renderizar(demandas) {
     });
 }
 
+// Autoria: Júlia Guarnieri
+// Exibe uma mensagem na tabela quando nenhuma demanda é encontrada.
 function exibirLinhaVazia(mensagem) {
     tabela.replaceChildren();
 
@@ -292,6 +312,9 @@ function exibirLinhaVazia(mensagem) {
     tabela.appendChild(tr);
 }
 
+
+// Autoria: Júlia Guarnieri
+// Consulta a API, carrega as demandas e atualiza a listagem.
 async function carregarDemandas() {
     mensagemLista.textContent = "Carregando demandas...";
 
@@ -343,6 +366,8 @@ async function carregarDemandas() {
     }
 }
 
+// Autoria: Júlia Guarnieri
+// Exibe mensagens de carregamento, sucesso ou erro na tela.
 function mostrarMensagem(mensagem) {
     if (mensagemLista) {
         mensagemLista.textContent = mensagem;

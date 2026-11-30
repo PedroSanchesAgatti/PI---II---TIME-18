@@ -175,6 +175,8 @@ function transicaoStatusValida(
 
 // ============================================================
 // LISTAR DEMANDAS COM FILTROS E ORDENAÇÃO
+// AUTORIA: Júlia Guarnieri
+// ROTA: GET /demandas
 // ============================================================
 
 router.get("/demandas", async (req, res) => {
@@ -319,6 +321,8 @@ router.get("/demandas", async (req, res) => {
 
 // ============================================================
 // CADASTRAR DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ROTA: POST /demandas
 // ============================================================
 
 router.post("/demandas", async (req, res) => {
@@ -544,6 +548,8 @@ router.post("/demandas", async (req, res) => {
 
 // ============================================================
 // CONSULTAR UMA DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ROTA: GET /demandas/:id
 // ============================================================
 
 router.get("/demandas/:id", async (req, res) => {
@@ -586,6 +592,8 @@ router.get("/demandas/:id", async (req, res) => {
 
 // ============================================================
 // LISTAR COMENTÁRIOS DE UMA DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ROTA: GET /demandas/:id/comentarios
 // ============================================================
 
 router.get("/demandas/:id/comentarios", async (req, res) => {
@@ -665,6 +673,8 @@ router.get("/demandas/:id/comentarios", async (req, res) => {
 
 // ============================================================
 // CADASTRAR COMENTÁRIO
+// AUTORIA: Júlia Guarnieri
+// ROTA: POST /demandas/:id/comentarios
 // ============================================================
 
 router.post("/demandas/:id/comentarios", async (req, res) => {
@@ -799,6 +809,8 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
 
 // ============================================================
 // CONSULTAR HISTÓRICO DE UMA DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ROTA: GET /demandas/:id/historico
 // ============================================================
 
 router.get("/demandas/:id/historico", async (req, res) => {
@@ -884,8 +896,9 @@ router.get("/demandas/:id/historico", async (req, res) => {
 
 // ============================================================
 // ATUALIZAR DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ROTA: PUT /demandas/:id
 // ============================================================
-
 router.put("/demandas/:id", async (req, res) => {
     let conexao: oracledb.Connection | undefined;
 
@@ -1134,6 +1147,8 @@ router.put("/demandas/:id", async (req, res) => {
 // ============================================================
 // CANCELAR DEMANDA
 // Não realiza exclusão física no banco.
+// AUTORIA: Júlia Guarnieri
+// ROTA: DELETE /demandas/:id
 // ============================================================
 
 router.delete("/demandas/:id", async (req, res) => {
@@ -1215,8 +1230,10 @@ router.delete("/demandas/:id", async (req, res) => {
 
 // ============================================================
 // ALTERAR STATUS DA DEMANDA
-// PATCH /demandas/:id/status
+// AUTORIA: Júlia Guarnieri
+// ROTA: PATCH /demandas/:id/status
 // ============================================================
+
 
 router.patch("/demandas/:id/status", async (req, res) => {
     let conexao: oracledb.Connection | undefined;
