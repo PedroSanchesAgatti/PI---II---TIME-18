@@ -1,4 +1,10 @@
-/* Projeto Integrador II - Time 18. Autoria original: confirmar com a equipe. */
+/*
+    Projeto Integrador II - Engenharia de Software - 2026
+    Time: 18
+    Arquivo: cadastro-demanda.js
+    Autora: Júlia Guarnieri
+    Funcionalidade: Cadastro e edição de demandas.
+*/
 
 console.log("cadastro-demanda.js carregado!");
 
@@ -43,9 +49,10 @@ if (!usuario) {
         });
         iniciarFormulario();
 
-        // ====================================================
-        // INICIAR FORMULÁRIO
-        // ====================================================
+// ====================================================
+// INICIAR FORMULÁRIO
+// AUTORIA: Júlia Guarnieri
+// ====================================================
 
         async function iniciarFormulario() {
             try {
@@ -66,9 +73,11 @@ if (!usuario) {
             }
         }
 
-        // ====================================================
-        // CARREGAR PROJETOS DO ORACLE
-        // ====================================================
+// ====================================================
+// CARREGAR PROJETOS DO ORACLE
+// AUTORIA: Júlia Guarnieri
+// ====================================================
+
 
         async function carregarProjetos() {
             campoProjeto.innerHTML =
@@ -120,9 +129,10 @@ if (!usuario) {
             }
         }
 
-        // ====================================================
-        // CARREGAR USUÁRIOS DO ORACLE
-        // ====================================================
+// ====================================================
+// CARREGAR USUÁRIOS DO ORACLE
+// AUTORIA: Júlia Guarnieri
+// ====================================================
 
         async function carregarUsuarios() {
             campoResponsavel.innerHTML =
@@ -168,9 +178,10 @@ if (!usuario) {
             });
         }
 
-        // ====================================================
-        // CARREGAR DEMANDA PARA EDIÇÃO
-        // ====================================================
+// ====================================================
+// CARREGAR DEMANDA PARA EDIÇÃO
+// AUTORIA: Júlia Guarnieri
+// ====================================================
 
         async function carregarDemandaParaEdicao() {
             const resposta = await apiFetch(
@@ -264,9 +275,10 @@ if (!usuario) {
             }
         }
 
-        // ====================================================
-        // CADASTRAR OU ATUALIZAR DEMANDA
-        // ====================================================
+// ====================================================
+// CADASTRAR OU ATUALIZAR DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ====================================================
 
         formulario.addEventListener("submit", async function (event) {
             event.preventDefault();
@@ -405,6 +417,7 @@ if (!usuario) {
 
 // ============================================================
 // EXIBIR MENSAGENS
+// AUTORIA: Júlia Guarnieri
 // ============================================================
 
 function mostrarMensagem(texto, tipo) {
