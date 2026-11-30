@@ -1,4 +1,4 @@
-/* PI II - Testes HTTP de integração do modo de demonstração. Alterações assistidas por ChatGPT. */
+/* PI II - Testes HTTP de integração do modo de demonstração. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
