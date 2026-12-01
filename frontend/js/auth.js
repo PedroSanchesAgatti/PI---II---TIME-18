@@ -16,7 +16,7 @@ function obterUsuarioAutenticado() {
         window.location.href = "login.html";
         return null;
     }
-
+// os objetos do Storage são textos, então converte para json para mandar pro js
     try {
 
         // Converte os dados armazenados em objeto JavaScript.
