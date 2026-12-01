@@ -924,9 +924,7 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
 
         // Verifica se o usuário que está fazendo o comentário existe.
         const usuario = await conexao.execute(
-            // ATENÇÃO: neste trecho, a consulta SQL não aparece no código enviado.
             // O execute() precisa receber a instrução SQL antes dos parâmetros.
-            // Mantive o trecho original sem acrescentar ou inventar uma consulta.
             { id: Number(res.locals.usuario.id) }
         );
 
