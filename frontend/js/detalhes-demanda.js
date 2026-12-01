@@ -2,8 +2,10 @@
 /*
     Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: detalhes-demanda.js
-    Autoria original: Gabriel Castro Alvez
+    Autoria original: confirmar com a equipe (não informada no ZIP)
 */
+
+
 
 const API = "";
 

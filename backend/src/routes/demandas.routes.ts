@@ -57,7 +57,7 @@ router.get("/demandas/:id", async (req, res) => {
 
 // ============================================================
 // LISTAR COMENTÁRIOS DE UMA DEMANDA
-// AUTORIA: Júlia Guarnieri
+// AUTORIA: Gabriel Castro
 // ROTA: GET /demandas/:id/comentarios
 // ============================================================
 
