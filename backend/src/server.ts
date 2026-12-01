@@ -1,7 +1,7 @@
 /*
     Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: server.ts
-    Alterações feitas por Hyan Victor,Gabriel Castro e Pedro Henrique. 
+    Alterações feitas por Hyan Victor,Gabriel Castro, Pedro Henrique, Júlia Guarnieri e Larissa Quito. 
 */
 
 import express from "express";
