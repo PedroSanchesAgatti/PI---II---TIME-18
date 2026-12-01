@@ -971,7 +971,9 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
             { autoCommit: false }
         );
 
-        // Recupera o ID do comentário que acabou de ser cadastrado.
+        // Recupera o ID gerado pelo Oracle após a inserção.
+        // // O valor retornado fica em outBinds, dentro de um array,
+        // // por isso usamos [0] para acessar o primeiro elemento.
         const id = (resultado.outBinds as any).id[0];
 
         // Atualiza a data de atualização da demanda.
