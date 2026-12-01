@@ -1,6 +1,7 @@
 /*
     Rotas de Login e Usuários
     Projeto Integrador II - Reunião 4
+    Autoria: Pedro Henrique
 */
 
 
