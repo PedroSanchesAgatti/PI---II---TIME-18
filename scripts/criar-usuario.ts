@@ -1,4 +1,4 @@
-/* PI II - Utilitário de administração local, não exposto pela API. Alteração assistida. */
+/* PI II - Utilitário de administração local, não exposto pela API. Alteração feita por Gabriel Castro e Hyan Victor. */
 import { randomBytes } from 'node:crypto';
 import { conectarBanco } from '../backend/src/database';
 import { gerarHash } from '../backend/src/senha';
