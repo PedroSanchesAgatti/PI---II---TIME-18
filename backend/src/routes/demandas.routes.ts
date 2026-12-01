@@ -924,10 +924,10 @@ router.post("/demandas/:id/comentarios", async (req, res) => {
 
         // Verifica se o usuário que está fazendo o comentário existe.
         const usuario = await conexao.execute(
-            // O execute() precisa receber a instrução SQL antes dos parâmetros.
-            { id: Number(res.locals.usuario.id) }
-        );
-
+        `SELECT ID FROM USUARIOS WHERE ID = :id`,
+         // Informa o ID do usuário autenticado para a consulta.
+        { id: Number(res.locals.usuario.id) }
+);
         // Se nenhuma linha for encontrada, o usuário não existe.
         if (!usuario.rows || usuario.rows.length === 0) {
             return res.status(400).json({
