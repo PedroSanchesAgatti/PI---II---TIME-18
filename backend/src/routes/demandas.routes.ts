@@ -1334,15 +1334,14 @@ router.put("/demandas/:id", async (req, res) => {
             });
         }
 
-        // Se foi informado um responsável e ele mudou,
-        // ou se a demanda mudou de projeto, verifica se esse usuário
-        // é administrador ou está vinculado ao novo projeto.
+// Verifica se foi informado um responsável (diferente de null)
+// E se o responsável atual, salvo no banco, é diferente do novo responsável informado
+// OU se o projeto atual da demanda é diferente do novo projeto informado.
         if (responsavelIdNumero !== null && (Number(demandaAtual.responsavelId) !== responsavelIdNumero || Number(demandaAtual.projetoId) !== projetoIdNumero)) {
             const usuario = await conexao.execute(
                 `SELECT ID FROM USUARIOS WHERE ID = :id AND (PERFIL = 'Administrador' OR ID IN (SELECT USUARIO_ID FROM USUARIO_PROJETO WHERE PROJETO_ID = :projetoId))`,
                 { id: responsavelIdNumero, projetoId: projetoIdNumero }
             );
-
             // Se nenhuma linha for encontrada, o responsável não existe
             // ou não possui vínculo com o projeto informado.
             if (!usuario.rows || usuario.rows.length === 0) {
