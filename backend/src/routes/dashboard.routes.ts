@@ -35,7 +35,8 @@ router.get("/dashboard", async (req, res) => {
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
-
+        // Pega a primeira linha do resultado da consulta
+        // Se não houver resultado, utiliza um objeto vazio
         const dadosStatus = (resultadoStatus.rows as any[])?.[0] || {};
 
         // Quantidade de demandas por prioridade
@@ -52,7 +53,8 @@ router.get("/dashboard", async (req, res) => {
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
-
+        
+        // Armazena a primeira linha com os resultados
         const dadosPrioridade =
             (resultadoPrioridade.rows as any[])?.[0] || {};
 
@@ -70,7 +72,11 @@ router.get("/dashboard", async (req, res) => {
             {},
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
-
+        // Armazena os resultados da consulta
+        // Pega a primeira linha retornada pela consulta. 
+        // as any[] indica que o resultado é um array de qualquer tipo.
+        // ?. verifica se o resultado existe antes de acessar a posição [0].
+        // // || {} utiliza um objeto vazio caso não exista resultado.
         const dadosTipo = (resultadoTipo.rows as any[])?.[0] || {};
 
         // Demandas críticas que ainda não foram concluídas ou canceladas
@@ -96,6 +102,8 @@ router.get("/dashboard", async (req, res) => {
         );
 
         // Demandas com prazo nos próximos 7 dias
+        // e que ainda não foram concluídas ou canceladas
+
         const resultadoPrazos = await conexao.execute(
             `
                 SELECT

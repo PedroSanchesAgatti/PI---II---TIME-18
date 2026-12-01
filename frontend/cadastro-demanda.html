@@ -1,10 +1,10 @@
+
 <!--
     Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: cadastro-demanda.html
     Tela: Cadastro/Edição de Demanda
     Autora: Júlia Guarnieri
 -->
-
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -15,12 +15,14 @@
 
     <title>Cadastro de Demanda | Sistema de Demandas</title>
 
+    <!-- Arquivos de estilo da página -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/cadastro-demanda.css">
 </head>
 
 <body>
 
+    <!-- Cabeçalho com o nome do sistema e o menu de navegação -->
     <header class="cabecalho">
 
         <div class="logo">
@@ -35,6 +37,7 @@
 
     </header>
 
+    <!-- Conteúdo principal da página -->
     <main class="conteudo">
 
         <section class="formulario-demanda">
@@ -45,6 +48,7 @@
                 Preencha as informações para registrar uma nova demanda no sistema.
             </p>
 
+            <!-- Área onde o JavaScript exibe mensagens de sucesso ou erro -->
             <p
                 id="mensagem-cadastro"
                 role="status"
@@ -52,6 +56,7 @@
                 hidden
             ></p>
 
+            <!-- Formulário utilizado para cadastrar ou editar uma demanda -->
             <form id="form-cadastro-demanda">
 
                 <!-- TÍTULO -->
@@ -208,7 +213,7 @@
 
                 </div>
 
-                <!-- BOTÕES -->
+                <!-- BOTÕES DE CANCELAMENTO E SALVAMENTO -->
                 <div class="acoes-formulario">
 
                     <a
@@ -234,7 +239,7 @@
 
     </main>
 
-    <!-- Scripts -->
+    <!-- Carregamento dos scripts de autenticação e funcionalidades do formulário -->
     <script src="js/auth.js" defer></script>
     <script src="js/cadastro-demanda.js" defer></script>
 
