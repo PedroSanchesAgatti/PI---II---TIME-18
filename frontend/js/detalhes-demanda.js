@@ -2,7 +2,7 @@
 /*
     Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: detalhes-demanda.js
-    Autoria original: confirmar com a equipe (não informada no ZIP)
+    Autoria original: Gabriel Castro
 */
 
 

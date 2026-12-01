@@ -1,4 +1,3 @@
-
 /*
     Autor: Hyan Victor
     Arquivo: dashboard.js
@@ -6,16 +5,23 @@
     Projeto Integrador II - Engenharia de Software - 2026
 */
 
+// URL base utilizada para as chamadas da API.
 const API_URL = "";
 
+// Recupera o usuário autenticado da sessão.
 const usuario = obterUsuarioAutenticado();
+
+// Evita múltiplas atualizações simultâneas do dashboard.
 let atualizando = false;
 
+// Caso não exista usuário autenticado, retorna para a tela de login.
 if (!usuario) {
     window.location.href = "login.html";
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+
+    // Exibe o usuário logado no topo da página.
     if (usuario) {
         const elementoUsuario = document.querySelector("#usuario-logado");
 
@@ -27,36 +33,45 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (!usuario) return;
 
+    // Carrega os dados ao abrir a página.
     carregarDashboard();
 
-    // Atualiza a tela periodicamente e ao retornar para a aba.
+    // Atualiza automaticamente a cada minuto enquanto a aba estiver visível.
     setInterval(() => {
         if (!document.hidden) carregarDashboard();
     }, 60000);
 
+    // Atualiza ao retornar para a aba.
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden) carregarDashboard();
     });
 
+    // Atualiza ao retornar usando histórico do navegador.
     window.addEventListener("pageshow", evento => {
         if (evento.persisted) carregarDashboard();
     });
 
     const botaoAtualizar = document.querySelector("#botao-atualizar");
 
+    // Atualização manual do dashboard.
     if (botaoAtualizar) {
         botaoAtualizar.addEventListener("click", carregarDashboard);
     }
 
     const botaoSair = document.querySelector("#botao-sair");
 
+    // Encerramento da sessão do usuário.
     if (botaoSair) {
         botaoSair.addEventListener("click", sairDoSistema);
     }
 });
 
+// Realiza requisições para a API e trata erros comuns.
 async function buscarDados(url) {
-    const resposta = await apiFetch(url, { cache: "no-store" });
+
+    const resposta = await apiFetch(url, {
+        cache: "no-store"
+    });
 
     let dados = {};
 
@@ -66,6 +81,7 @@ async function buscarDados(url) {
         dados = {};
     }
 
+    // Caso a API retorne erro, lança uma exceção.
     if (!resposta.ok) {
         throw new Error(
             dados.mensagem ||
@@ -77,12 +93,17 @@ async function buscarDados(url) {
     return dados;
 }
 
+// Função principal responsável por atualizar todas as informações do dashboard.
 async function carregarDashboard() {
+
     if (atualizando || !usuario) return;
+
     atualizando = true;
+
     mostrarErro("");
     mostrarMensagem("Atualizando informações...");
 
+    // Exibe mensagens temporárias enquanto os dados são carregados.
     definirCarregando(
         "lista-demandas-recentes",
         5,
@@ -96,13 +117,17 @@ async function carregarDashboard() {
     );
 
     try {
+
+        // Busca os dados do dashboard e da listagem de demandas em paralelo.
         const [resultadoDashboard, resultadoDemandas] =
             await Promise.allSettled([
                 buscarDados(`${API_URL}/dashboard`),
                 buscarDados(`${API_URL}/demandas`)
             ]);
 
+        // Processa os dados do dashboard.
         if (resultadoDashboard.status === "fulfilled") {
+
             atualizarIndicadores(resultadoDashboard.value);
 
             const proximas = Array.isArray(
@@ -112,12 +137,18 @@ async function carregarDashboard() {
                 : [];
 
             atualizarProximasDoPrazo(proximas, []);
-            atualizarCriticas(resultadoDashboard.value.criticasEmAberto || [], []);
+            atualizarCriticas(
+                resultadoDashboard.value.criticasEmAberto || [],
+                []
+            );
+
         } else {
             throw resultadoDashboard.reason;
         }
 
+        // Atualiza a lista das demandas mais recentes.
         if (resultadoDemandas.status === "fulfilled") {
+
             const dados = resultadoDemandas.value;
 
             const demandas = Array.isArray(dados)
@@ -134,10 +165,15 @@ async function carregarDashboard() {
                 ? resultadoDashboard.value.proximasDoPrazo
                 : [];
 
-            // As listas de prazo e críticas usam apenas o snapshot retornado pelo dashboard.
+            // Utiliza os dados retornados diretamente pelo dashboard.
             atualizarProximasDoPrazo(proximas, []);
-            atualizarCriticas(resultadoDashboard.value.criticasEmAberto || [], []);
+            atualizarCriticas(
+                resultadoDashboard.value.criticasEmAberto || [],
+                []
+            );
+
         } else {
+
             exibirLinhaVazia(
                 "lista-demandas-recentes",
                 5,
@@ -145,21 +181,30 @@ async function carregarDashboard() {
             );
         }
 
-        mostrarMensagem(resultadoDemandas.status === "fulfilled"
-            ? `Informações atualizadas às ${new Date().toLocaleTimeString("pt-BR")}.`
-            : "Indicadores atualizados, mas a lista completa de demandas não pôde ser consultada.");
+        // Mensagem exibida após a atualização.
+        mostrarMensagem(
+            resultadoDemandas.status === "fulfilled"
+                ? `Informações atualizadas às ${new Date().toLocaleTimeString("pt-BR")}.`
+                : "Indicadores atualizados, mas a lista completa de demandas não pôde ser consultada."
+        );
 
     } catch (erro) {
-        console.error("Erro ao carregar o Dashboard:", erro);
+
+        console.error(
+            "Erro ao carregar o Dashboard:",
+            erro
+        );
 
         mostrarErro(
-            erro.message || "Não foi possível carregar o Dashboard."
+            erro.message ||
+            "Não foi possível carregar o Dashboard."
         );
 
         mostrarMensagem(
             "Verifique se o servidor está em execução e tente novamente."
         );
 
+        // Exibe mensagens de erro nas tabelas.
         exibirLinhaVazia(
             "lista-demandas-recentes",
             5,
@@ -171,18 +216,28 @@ async function carregarDashboard() {
             4,
             "Não foi possível carregar os prazos."
         );
-        exibirLinhaVazia("lista-demandas-criticas", 4, "Não foi possível carregar as demandas críticas.");
+
+        exibirLinhaVazia(
+            "lista-demandas-criticas",
+            4,
+            "Não foi possível carregar as demandas críticas."
+        );
+
     } finally {
+
         atualizando = false;
     }
 }
 
+// Atualiza os indicadores numéricos do dashboard.
 function atualizarIndicadores(dados) {
+
     const status = dados.porStatus || {};
     const prioridades = dados.porPrioridade || {};
     const tipos = dados.porTipo || {};
 
     definirTexto("total-demandas", dados.total);
+
     definirTexto("demandas-abertas", status.aberta);
     definirTexto("demandas-andamento", status.andamento);
     definirTexto("demandas-concluidas", status.concluida);
@@ -200,8 +255,12 @@ function atualizarIndicadores(dados) {
     definirTexto("prioridade-baixa", prioridades.baixa);
 }
 
+// Atualiza a tabela de demandas recentemente cadastradas.
 function atualizarDemandasRecentes(demandas) {
-    const tabela = document.querySelector("#lista-demandas-recentes");
+
+    const tabela = document.querySelector(
+        "#lista-demandas-recentes"
+    );
 
     if (!tabela) return;
 
@@ -226,6 +285,7 @@ function atualizarDemandasRecentes(demandas) {
     }
 
     recentes.forEach(demanda => {
+
         const linha = document.createElement("tr");
 
         linha.appendChild(criarCelula(demanda.titulo));
@@ -233,13 +293,16 @@ function atualizarDemandasRecentes(demandas) {
         linha.appendChild(criarCelula(demanda.status));
 
         linha.appendChild(
-            criarCelula(obterNomeResponsavel(demanda))
+            criarCelula(
+                obterNomeResponsavel(demanda)
+            )
         );
 
         linha.appendChild(
             criarCelula(
                 formatarData(
-                    demanda.dataCriacao || demanda.data_criacao
+                    demanda.dataCriacao ||
+                    demanda.data_criacao
                 )
             )
         );
@@ -248,8 +311,12 @@ function atualizarDemandasRecentes(demandas) {
     });
 }
 
+// Atualiza a lista de demandas próximas do vencimento.
 function atualizarProximasDoPrazo(proximas, demandasCompletas) {
-    const tabela = document.querySelector("#lista-proximas-prazo");
+
+    const tabela = document.querySelector(
+        "#lista-proximas-prazo"
+    );
 
     if (!tabela) return;
 
@@ -279,13 +346,17 @@ function atualizarProximasDoPrazo(proximas, demandasCompletas) {
     }
 
     lista.forEach(demanda => {
+
         const completa =
-            dadosCompletos.get(Number(demanda.id)) || demanda;
+            dadosCompletos.get(Number(demanda.id))
+            || demanda;
 
         const linha = document.createElement("tr");
 
         linha.appendChild(
-            criarCelula(completa.titulo || demanda.titulo)
+            criarCelula(
+                completa.titulo || demanda.titulo
+            )
         );
 
         linha.appendChild(
@@ -300,41 +371,86 @@ function atualizarProximasDoPrazo(proximas, demandasCompletas) {
         );
 
         linha.appendChild(
-            criarCelula(completa.status || demanda.status)
+            criarCelula(
+                completa.status || demanda.status
+            )
         );
 
         linha.appendChild(
-            criarCelula(obterNomeResponsavel(completa))
+            criarCelula(
+                obterNomeResponsavel(completa)
+            )
         );
 
         tabela.appendChild(linha);
     });
 }
 
-// Exibe as demandas críticas ainda não finalizadas, retornadas pela API.
-function atualizarCriticas(criticas, demandasCompletas) {
-    const tabela = document.getElementById("lista-demandas-criticas");
+// Exibe as demandas críticas ainda pendentes.
+function atualizarCriticas(
+    criticas,
+    demandasCompletas
+) {
+
+    const tabela = document.getElementById(
+        "lista-demandas-criticas"
+    );
+
     if (!tabela) return;
+
     tabela.replaceChildren();
 
     if (!Array.isArray(criticas) || criticas.length === 0) {
-        exibirLinhaVazia("lista-demandas-criticas", 4, "Nenhuma demanda crítica em aberto.");
+        exibirLinhaVazia(
+            "lista-demandas-criticas",
+            4,
+            "Nenhuma demanda crítica em aberto."
+        );
         return;
     }
 
-    const completas = new Map(demandasCompletas.map(d => [Number(d.id), d]));
+    const completas = new Map(
+        demandasCompletas.map(d => [
+            Number(d.id),
+            d
+        ])
+    );
+
     criticas.forEach(demanda => {
-        const completa = completas.get(Number(demanda.id)) || demanda;
+
+        const completa =
+            completas.get(Number(demanda.id))
+            || demanda;
+
         const linha = document.createElement("tr");
-        linha.appendChild(criarCelula(completa.titulo));
-        linha.appendChild(criarCelula(formatarData(completa.prazo)));
-        linha.appendChild(criarCelula(completa.status));
-        linha.appendChild(criarCelula(obterNomeResponsavel(completa)));
+
+        linha.appendChild(
+            criarCelula(completa.titulo)
+        );
+
+        linha.appendChild(
+            criarCelula(
+                formatarData(completa.prazo)
+            )
+        );
+
+        linha.appendChild(
+            criarCelula(completa.status)
+        );
+
+        linha.appendChild(
+            criarCelula(
+                obterNomeResponsavel(completa)
+            )
+        );
+
         tabela.appendChild(linha);
     });
 }
 
+// Obtém o nome do responsável pela demanda.
 function obterNomeResponsavel(demanda) {
+
     if (demanda.responsavel?.nome) {
         return demanda.responsavel.nome;
     }
@@ -350,7 +466,9 @@ function obterNomeResponsavel(demanda) {
     return "Sem responsável";
 }
 
+// Atualiza o texto de um elemento da página.
 function definirTexto(id, valor) {
+
     const elemento = document.getElementById(id);
 
     if (elemento) {
@@ -358,7 +476,9 @@ function definirTexto(id, valor) {
     }
 }
 
+// Cria uma célula de tabela.
 function criarCelula(texto) {
+
     const celula = document.createElement("td");
 
     celula.textContent = texto ?? "—";
@@ -366,11 +486,14 @@ function criarCelula(texto) {
     return celula;
 }
 
+// Exibe mensagem temporária de carregamento.
 function definirCarregando(id, colunas, mensagem) {
     exibirLinhaVazia(id, colunas, mensagem);
 }
 
+// Exibe uma linha única informando ausência de dados.
 function exibirLinhaVazia(id, colunas, mensagem) {
+
     const tabela = document.getElementById(id);
 
     if (!tabela) return;
@@ -387,7 +510,9 @@ function exibirLinhaVazia(id, colunas, mensagem) {
     tabela.appendChild(linha);
 }
 
+// Formata datas para o padrão brasileiro.
 function formatarData(data) {
+
     if (!data) return "—";
 
     const valor = String(data).substring(0, 10);
@@ -400,9 +525,14 @@ function formatarData(data) {
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
 
+// Compara duas datas para ordenação.
 function compararDatas(dataA, dataB) {
-    const data1 = dataA ? new Date(dataA).getTime() : 0;
-    const data2 = dataB ? new Date(dataB).getTime() : 0;
+
+    const data1 =
+        dataA ? new Date(dataA).getTime() : 0;
+
+    const data2 =
+        dataB ? new Date(dataB).getTime() : 0;
 
     return (
         (Number.isNaN(data1) ? 0 : data1) -
@@ -410,7 +540,9 @@ function compararDatas(dataA, dataB) {
     );
 }
 
+// Exibe mensagens de erro no dashboard.
 function mostrarErro(mensagem) {
+
     const elemento = document.querySelector(
         "#mensagem-erro-dashboard"
     );
@@ -421,7 +553,9 @@ function mostrarErro(mensagem) {
     elemento.hidden = !mensagem;
 }
 
+// Exibe mensagens informativas na tela.
 function mostrarMensagem(mensagem) {
+
     const elemento = document.querySelector(
         "#mensagem-dashboard"
     );
