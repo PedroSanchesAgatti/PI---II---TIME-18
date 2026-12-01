@@ -1,4 +1,3 @@
-/* PI II - Banco de demonstração descartável em memória. Alterações assistidas por ChatGPT. */
 import { DatabaseSync } from 'node:sqlite';
 import type { Connection } from 'oracledb';
 
