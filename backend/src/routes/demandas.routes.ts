@@ -1,4 +1,714 @@
 
+/*
+    Projeto Integrador II - Engenharia de Software - 2026
+    Arquivo: demandas.routes.ts
+
+    Rotas:
+    GET    /demandas
+    POST   /demandas
+    GET    /demandas/:id
+    PUT    /demandas/:id
+    DELETE /demandas/:id
+    GET    /demandas/:id/comentarios
+    POST   /demandas/:id/comentarios
+    GET    /demandas/:id/historico
+*/
+
+import { Router } from "express";
+import oracledb from "oracledb";
+import { conectarBanco } from "../database";
+import { escopoProjeto } from "../acesso";
+import { validarFeriado } from "../feriados";
+
+const router = Router();
+
+// ============================================================
+// TIPOS E FUNÇÕES AUXILIARES
+// ============================================================
+
+// Lista os tipos de demanda que podem ser cadastrados.
+const tiposPermitidos = [
+    "Tarefa",
+    "Defeito",
+    "Melhoria",
+    "Documentação"
+];
+
+// Lista as prioridades aceitas pelo sistema.
+const prioridadesPermitidas = [
+    "Crítica",
+    "Alta",
+    "Média",
+    "Baixa"
+];
+
+// Lista os status que uma demanda pode possuir.
+const statusPermitidos = [
+    "Aberta",
+    "Em andamento",
+    "Em revisão",
+    "Concluída",
+    "Cancelada"
+];
+
+// Verifica se o ID recebido é um número inteiro positivo.
+function idValido(id: number): boolean {
+    return Number.isSafeInteger(id) && id > 0;
+}
+
+// Verifica se a data está no formato AAAA-MM-DD
+// e se representa uma data existente no calendário.
+function prazoValido(prazo: string): boolean {
+
+    // Verifica se o formato da data está correto
+    // e se o ano informado é maior que zero.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo) || Number(prazo.slice(0, 4)) < 1) {
+        return false;
+    }
+
+    // Transforma o texto recebido em um objeto de data.
+    const data = new Date(`${prazo}T00:00:00Z`);
+
+    // Verifica se a data é válida e se continua igual após a conversão.
+    return (
+        !Number.isNaN(data.getTime()) && // Verifica se a data foi reconhecida corretamente.
+        data.toISOString().slice(0, 10) === prazo // Compara a data convertida com a data informada.
+    );
+}
+
+// Recebe um valor e transforma em texto.
+// Se o valor for null ou undefined, retorna null.
+function valorTexto(valor: unknown): string | null {
+
+    // Verifica se o valor não foi informado.
+    if (valor === null || valor === undefined) {
+        return null;
+    }
+
+    // Verifica se o valor recebido é uma data.
+    if (valor instanceof Date) {
+        // Converte a data para texto no formato ISO.
+        return valor.toISOString();
+    }
+
+    // Converte qualquer outro valor para texto.
+    return String(valor);
+}
+
+// Registra as alterações realizadas em uma demanda na tabela HISTORICO_DEMANDAS.
+async function registrarHistorico(
+    conexao: oracledb.Connection,
+    demandaId: number,
+    usuarioId: number | null,
+    campo: string,
+    valorAnterior: unknown,
+    valorNovo: unknown
+): Promise<void> {
+
+    await conexao.execute(
+        `
+            INSERT INTO HISTORICO_DEMANDAS (
+                DEMANDA_ID,
+                USUARIO_ID,
+                CAMPO,
+                VALOR_ANTERIOR,
+                VALOR_NOVO
+            )
+            VALUES (
+                :demandaId,
+                :usuarioId,
+                :campo,
+                :valorAnterior,
+                :valorNovo
+            )
+        `,
+        {
+            demandaId,
+            usuarioId,
+            campo,
+
+            // Converte os valores para texto antes de armazená-los no histórico.
+            valorAnterior: valorTexto(valorAnterior),
+            valorNovo: valorTexto(valorNovo)
+        }
+    );
+}
+
+// Busca uma demanda específica no banco de dados pelo seu ID.
+async function buscarDemanda(
+    conexao: oracledb.Connection,
+    id: number
+): Promise<any | null> {
+
+    // Executa uma consulta SQL para recuperar os dados da demanda.
+    const resultado = await conexao.execute(
+        `
+            SELECT
+                D.ID AS "id",
+                D.TITULO AS "titulo",
+                D.DESCRICAO AS "descricao",
+                D.TIPO AS "tipo",
+                D.PRIORIDADE AS "prioridade",
+                D.STATUS AS "status",
+                D.PROJETO_ID AS "projetoId",
+                D.RESPONSAVEL_ID AS "responsavelId",
+                TO_CHAR(D.PRAZO_FINALIZACAO, 'YYYY-MM-DD') AS "prazo",
+                D.DATA_CRIACAO AS "dataCriacao",
+                D.DATA_ATUALIZACAO AS "dataAtualizacao",
+                P.NOME AS "projetoNome",
+                U.NOME AS "responsavelNome"
+            FROM DEMANDAS D
+            INNER JOIN PROJETOS P
+                ON P.ID = D.PROJETO_ID
+            LEFT JOIN USUARIOS U
+                ON U.ID = D.RESPONSAVEL_ID
+            WHERE D.ID = :id
+        `,
+        { id }, // Envia o ID para substituir o parâmetro :id na consulta.
+        { outFormat: oracledb.OUT_FORMAT_OBJECT } // Retorna os resultados como objetos.
+    );
+
+    // Armazena as linhas retornadas pela consulta.
+    const linhas = resultado.rows as any[];
+
+    // Retorna a primeira demanda encontrada.
+    // Se nenhuma demanda for encontrada, retorna null.
+    return linhas?.[0] || null;
+}
+
+// Bloqueia a linha da demanda durante as alterações e a gravação do histórico.
+async function bloquearDemanda(conexao: oracledb.Connection, id: number): Promise<void> {
+
+    // FOR UPDATE bloqueia o registro durante a transação.
+    // Isso evita que outra operação altere simultaneamente a mesma demanda.
+    await conexao.execute('SELECT ID FROM DEMANDAS WHERE ID = :id FOR UPDATE', { id });
+}
+
+// Verifica se a mudança de status de uma demanda é permitida.
+function transicaoStatusValida(
+    statusAtual: string,
+    novoStatus: string
+): boolean {
+
+    // Define quais mudanças são permitidas para cada status.
+    const transicoes: Record<string, string[]> = {
+        "Aberta": ["Em andamento", "Cancelada"],
+        "Em andamento": ["Em revisão", "Cancelada"],
+        "Em revisão": [
+            "Em andamento",
+            "Concluída",
+            "Cancelada"
+        ],
+        "Concluída": [],
+        "Cancelada": []
+    };
+
+    // Verifica se o novo status está na lista de mudanças permitidas.
+    // includes() procura o novo status dentro da lista.
+    // ?? false retorna false caso não exista uma lista para o status atual.
+    return transicoes[statusAtual]?.includes(novoStatus) ?? false;
+}
+
+// ============================================================
+// LISTAR DEMANDAS COM FILTROS E ORDENAÇÃO
+// AUTORIA: Júlia Guarnieri
+// ROTA: GET /demandas
+// ============================================================
+
+router.get("/demandas", async (req, res) => {
+
+    // Declara a variável que armazenará a conexão com o Oracle.
+    // O símbolo | undefined permite que ela comece sem uma conexão.
+    let conexao: oracledb.Connection | undefined;
+
+    try {
+        // Abre uma conexão com o banco de dados.
+        conexao = await conectarBanco();
+
+        // Recebe os filtros e as opções de ordenação enviados pela URL.
+        // req.query acessa os parâmetros da URL.
+        // Caso não sejam informadas opções de ordenação, utiliza os valores padrão.
+        const {
+            status,
+            prioridade,
+            tipo,
+            busca,
+            ordenarPor = "dataCriacao",
+            ordem = "desc"
+        } = req.query;
+
+        // Cria uma lista com as condições que serão utilizadas na consulta SQL.
+        // escopoProjeto limita a busca aos projetos que o usuário pode acessar.
+        const filtros: string[] = [escopoProjeto(res, "D.PROJETO_ID")];
+
+        // Cria um objeto para armazenar os valores dos parâmetros da consulta SQL.
+        // Esses valores serão enviados separadamente da instrução SQL.
+        const binds: Record<string, any> = {};
+
+        if (status) {
+            // Adiciona a condição de status na consulta SQL.
+            filtros.push("D.STATUS = :status");
+
+            // Guarda o valor recebido para substituir o parâmetro :status.
+            binds.status = String(status);
+        }
+
+        if (prioridade) {
+            // Adiciona a condição de prioridade na consulta SQL.
+            filtros.push("D.PRIORIDADE = :prioridade");
+
+            // Guarda o valor recebido para substituir o parâmetro :prioridade.
+            binds.prioridade = String(prioridade);
+        }
+
+        if (tipo) {
+            // Adiciona a condição de tipo na consulta SQL.
+            filtros.push("D.TIPO = :tipo");
+
+            // Guarda o valor recebido para substituir o parâmetro :tipo.
+            binds.tipo = String(tipo);
+        }
+
+        if (busca) {
+            // Procura o texto informado no título ou na descrição da demanda.
+            // LOWER transforma o conteúdo em letras minúsculas para facilitar a comparação.
+            // LIKE permite procurar partes de um texto.
+            filtros.push(`
+                (
+                    LOWER(D.TITULO) LIKE :busca
+                    OR LOWER(D.DESCRICAO) LIKE :busca
+                )
+            `);
+
+            // trim() remove espaços do início e do final.
+            // toLowerCase() transforma o texto em letras minúsculas.
+            // Os % permitem encontrar o texto mesmo que existam outras palavras antes ou depois.
+            binds.busca = `%${String(busca).trim().toLowerCase()}%`;
+        }
+
+        // Define quais campos podem ser utilizados para ordenar as demandas.
+        const camposOrdenacao: Record<string, string> = {
+            prioridade: "CASE D.PRIORIDADE WHEN 'Crítica' THEN 4 WHEN 'Alta' THEN 3 WHEN 'Média' THEN 2 WHEN 'Baixa' THEN 1 ELSE 0 END",
+            dataCriacao: "D.DATA_CRIACAO",
+            prazo: "D.PRAZO_FINALIZACAO",
+            status: "D.STATUS"
+        };
+
+        // Verifica se o campo escolhido existe na lista de campos permitidos.
+        // Object.hasOwn verifica se a propriedade existe no objeto.
+        // Se não existir, utiliza a data de criação como padrão.
+        const campoOrdenacao =
+            (Object.hasOwn(camposOrdenacao, String(ordenarPor)) ? camposOrdenacao[String(ordenarPor)] : undefined) ||
+            "D.DATA_CRIACAO";
+
+        // Define a direção da ordenação.
+        // ASC organiza em ordem crescente.
+        // DESC organiza em ordem decrescente.
+        // Se não for informado ASC, utiliza DESC.
+        const direcao =
+            String(ordem).toLowerCase() === "asc"
+                ? "ASC"
+                : "DESC";
+
+        // Junta todas as condições dos filtros utilizando AND.
+        // Assim, quando mais de um filtro é informado, todos precisam ser atendidos.
+        const where =
+            filtros.length > 0
+                ? `WHERE ${filtros.join(" AND ")}`
+                : "";
+
+        // Executa a consulta SQL para buscar as demandas no banco.
+        const resultado = await conexao.execute(
+            `
+                SELECT
+                    D.ID AS "id",
+                    D.TITULO AS "titulo",
+                    D.DESCRICAO AS "descricao",
+                    D.TIPO AS "tipo",
+                    D.PRIORIDADE AS "prioridade",
+                    D.STATUS AS "status",
+                    D.PROJETO_ID AS "projetoId",
+                    D.RESPONSAVEL_ID AS "responsavelId",
+                    TO_CHAR(D.PRAZO_FINALIZACAO, 'YYYY-MM-DD') AS "prazo",
+                    D.DATA_CRIACAO AS "dataCriacao",
+                    D.DATA_ATUALIZACAO AS "dataAtualizacao",
+                    P.NOME AS "projetoNome",
+                    U.NOME AS "responsavelNome"
+                FROM DEMANDAS D
+                INNER JOIN PROJETOS P
+                    ON P.ID = D.PROJETO_ID
+                LEFT JOIN USUARIOS U
+                    ON U.ID = D.RESPONSAVEL_ID
+                ${where}
+                ORDER BY ${campoOrdenacao} ${direcao} NULLS LAST, D.ID DESC
+            `,
+            binds, // Envia os valores dos filtros para substituir os parâmetros da consulta.
+            { outFormat: oracledb.OUT_FORMAT_OBJECT } // Retorna os resultados como objetos.
+        );
+
+        // Armazena as linhas retornadas pela consulta.
+        const linhas = resultado.rows as any[];
+
+        // Percorre cada demanda encontrada e organiza seus dados.
+        // map() cria um novo array com os objetos no formato desejado.
+        const demandas = (linhas || []).map(d => ({
+            id: d.id,
+            titulo: d.titulo,
+            descricao: d.descricao,
+            tipo: d.tipo,
+            prioridade: d.prioridade,
+            status: d.status,
+            projetoId: d.projetoId,
+            responsavelId: d.responsavelId,
+            prazo: d.prazo,
+            dataCriacao: d.dataCriacao,
+            dataAtualizacao: d.dataAtualizacao,
+
+            // Organiza os dados do projeto em um objeto.
+            // Se não houver nome de projeto, retorna null.
+            projeto: d.projetoNome
+                ? {
+                    id: d.projetoId,
+                    nome: d.projetoNome
+                }
+                : null,
+
+            // Organiza os dados do responsável em um objeto.
+            // Se não houver responsável, retorna null.
+            responsavel: d.responsavelNome
+                ? {
+                    id: d.responsavelId,
+                    nome: d.responsavelNome
+                }
+                : null
+        }));
+
+        // Retorna HTTP 200 (sucesso), a quantidade de demandas
+        // encontradas e a lista com os dados das demandas.
+        return res.status(200).json({
+            total: demandas.length,
+            demandas
+        });
+
+    } catch (erro) {
+        // Exibe no terminal o erro ocorrido durante a consulta.
+        console.error("Erro ao listar demandas:", erro);
+
+        // Retorna HTTP 500, indicando um erro interno no servidor.
+        return res.status(500).json({
+            mensagem: "Erro ao buscar demandas."
+        });
+
+    } finally {
+        // Fecha a conexão com o banco, independentemente do resultado da operação.
+        if (conexao) {
+            await conexao.close();
+        }
+    }
+});
+
+// ============================================================
+// CADASTRAR DEMANDA
+// AUTORIA: Júlia Guarnieri
+// ROTA: POST /demandas
+// ============================================================
+
+router.post("/demandas", async (req, res) => {
+
+    // Declara a variável que armazenará a conexão com o Oracle.
+    let conexao: oracledb.Connection | undefined;
+
+    try {
+        // Recebe os dados enviados pelo frontend no corpo da requisição.
+        // req.body contém as informações necessárias para cadastrar a demanda.
+        const {
+            titulo,
+            descricao,
+            tipo,
+            prioridade,
+            projetoId,
+            responsavelId,
+            prazo,
+            usuarioId
+        } = req.body;
+
+        // Verifica se todos os campos obrigatórios foram preenchidos.
+        // Caso algum esteja faltando, interrompe o cadastro e retorna HTTP 400.
+        if (
+            !titulo ||
+            !descricao ||
+            !tipo ||
+            !prioridade ||
+            !projetoId
+        ) {
+            return res.status(400).json({
+                mensagem:
+                    "Título, descrição, tipo, prioridade, projeto são obrigatórios."
+            });
+        }
+
+        // Verifica se título e descrição são textos
+        // e se não estão vazios ou preenchidos apenas com espaços.
+        if (
+            typeof titulo !== "string" || typeof descricao !== "string" ||
+            !titulo.trim() || !descricao.trim()
+        ) {
+            return res.status(400).json({
+                mensagem:
+                    "Título e descrição não podem ficar vazios."
+            });
+        }
+
+        // Verifica o tamanho máximo permitido para os campos.
+        // Buffer.byteLength conta a quantidade de bytes do texto.
+        // O título pode ter até 150 bytes e a descrição até 2000 bytes.
+        // UTF-8 pode utilizar mais de um byte para representar alguns caracteres.
+        // Impede o cadastro de textos maiores do que o limite permitido no banco.
+        if (Buffer.byteLength(titulo.trim(), "utf8") > 150 || Buffer.byteLength(descricao.trim(), "utf8") > 2000) {
+            return res.status(400).json({ mensagem: "Título limitado a 150 bytes e descrição a 2000 bytes (acentos podem ocupar mais de um byte)." });
+        }
+
+        // Verifica se o tipo informado está na lista de tipos permitidos.
+        // includes() verifica se o valor existe dentro do array.
+        if (!tiposPermitidos.includes(tipo)) {
+            return res.status(400).json({
+                mensagem: "Tipo de demanda inválido."
+            });
+        }
+
+        // Verifica se a prioridade informada está na lista permitida.
+        if (!prioridadesPermitidas.includes(prioridade)) {
+            return res.status(400).json({
+                mensagem: "Prioridade inválida."
+            });
+        }
+
+        // Se um prazo foi informado, verifica se ele é uma data válida.
+        // String(prazo) transforma o valor em texto antes da validação.
+        if (prazo != null && prazo !== "" && !prazoValido(String(prazo))) {
+            return res.status(400).json({
+                mensagem: "Prazo inválido. Utilize o formato AAAA-MM-DD."
+            });
+        }
+
+        // Converte o ID do projeto recebido para número.
+        const projetoIdNumero = Number(projetoId);
+
+        // Verifica se o ID do projeto é um número inteiro positivo.
+        if (!idValido(projetoIdNumero)) {
+            return res.status(400).json({
+                mensagem: "Projeto informado inválido."
+            });
+        }
+
+        // Verifica se o responsável foi informado.
+        // Se estiver vazio ou não existir, define como null.
+        // Caso tenha um valor, transforma esse valor em número.
+        const responsavelIdNumero =
+            responsavelId === null ||
+            responsavelId === undefined ||
+            responsavelId === ""
+                ? null
+                : Number(responsavelId);
+
+        // Se houver um responsável, verifica se seu ID é válido.
+        if (
+            responsavelIdNumero !== null &&
+            !idValido(responsavelIdNumero)
+        ) {
+            return res.status(400).json({
+                mensagem: "Responsável informado inválido."
+            });
+        }
+
+        // Identifica o usuário que está realizando o cadastro.
+        // res.locals.usuario guarda os dados do usuário autenticado.
+        // O ID é obtido da sessão/autenticação, não do valor enviado pelo frontend.
+        const usuarioIdNumero = Number(res.locals.usuario.id);
+
+        // Verifica se o ID do usuário autenticado é válido.
+        if (!idValido(usuarioIdNumero)) {
+            return res.status(400).json({
+                mensagem: "Usuário responsável pelo cadastro inválido."
+            });
+        }
+
+        // Abre uma conexão com o banco de dados Oracle.
+        conexao = await conectarBanco();
+
+        // Verifica se o usuário que está cadastrando a demanda existe no banco.
+        const usuarioCadastro = await conexao.execute(
+            `SELECT ID FROM USUARIOS WHERE ID = :id`,
+            { id: usuarioIdNumero }
+        );
+
+        // Se nenhuma linha for encontrada, o usuário não existe.
+        if (!usuarioCadastro.rows || usuarioCadastro.rows.length === 0) {
+            return res.status(400).json({
+                mensagem: "Usuário que está cadastrando a demanda não existe."
+            });
+        }
+
+        // Verifica se o projeto informado existe no banco.
+        const projeto = await conexao.execute(
+            `SELECT ID FROM PROJETOS WHERE ID = :id`,
+            { id: projetoIdNumero }
+        );
+
+        // Se nenhuma linha for encontrada, o projeto não existe.
+        if (!projeto.rows || projeto.rows.length === 0) {
+            return res.status(400).json({
+                mensagem: "Projeto informado não existe."
+            });
+        }
+
+        // Se um responsável foi informado, verifica se ele existe
+        // e se possui vínculo com o projeto ou é Administrador.
+        if (responsavelIdNumero !== null) {
+            const usuario = await conexao.execute(
+                `SELECT ID FROM USUARIOS WHERE ID = :id AND (PERFIL = 'Administrador' OR ID IN (SELECT USUARIO_ID FROM USUARIO_PROJETO WHERE PROJETO_ID = :projetoId))`,
+                { id: responsavelIdNumero, projetoId: projetoIdNumero }
+            );
+
+            // Se nenhuma linha for encontrada, o responsável não existe
+            // ou não possui autorização/vínculo com o projeto.
+            if (!usuario.rows || usuario.rows.length === 0) {
+                return res.status(400).json({
+                    mensagem: "Responsável inexistente ou não vinculado ao projeto."
+                });
+            }
+        }
+
+        // Se foi informado um prazo, verifica se ele cai em um feriado.
+        // AUTORIA DA VALIDAÇÃO DE FERIADOS: PEDRO AGATTI GODOY
+        if (prazo) {
+            try {
+                // Chama a função que consulta se a data informada é feriado.
+                const erroFeriado = await validarFeriado(String(prazo));
+
+                // Se a função encontrar um feriado, interrompe o cadastro.
+                if (erroFeriado) return res.status(400).json({ mensagem: erroFeriado });
+
+            } catch (erro) {
+
+                // Se ocorrer um problema ao consultar os feriados,
+                // retorna HTTP 503, indicando serviço indisponível.
+                return res.status(503).json({ mensagem: (erro as Error).message });
+            }
+        }
+
+        // Insere a nova demanda na tabela DEMANDAS.
+        // O status inicial é definido automaticamente como "Aberta".
+        // TO_DATE converte o prazo recebido em texto para uma data do Oracle.
+        // RETURNING ID INTO recupera o ID gerado pelo banco.
+        const resultado = await conexao.execute(
+            `
+                INSERT INTO DEMANDAS (
+                    TITULO,
+                    DESCRICAO,
+                    TIPO,
+                    PRIORIDADE,
+                    STATUS,
+                    PROJETO_ID,
+                    RESPONSAVEL_ID,
+                    PRAZO_FINALIZACAO
+                )
+                VALUES (
+                    :titulo,
+                    :descricao,
+                    :tipo,
+                    :prioridade,
+                    'Aberta',
+                    :projetoId,
+                    :responsavelId,
+                    TO_DATE(:prazo, 'YYYY-MM-DD')
+                )
+                RETURNING ID INTO :id
+            `,
+            {
+                // Remove espaços desnecessários do início e do final dos textos.
+                titulo: String(titulo).trim(),
+                descricao: String(descricao).trim(),
+                tipo,
+                prioridade,
+
+                // Envia o ID do projeto para o Oracle.
+                projetoId: projetoIdNumero,
+
+                // Envia o ID do responsável como número.
+                // Se não houver responsável, envia null.
+                responsavelId: {
+                    val: responsavelIdNumero,
+                    type: oracledb.NUMBER
+                },
+
+                // Se houver prazo, envia a data como texto.
+                // Se não houver prazo, envia null.
+                prazo: prazo ? String(prazo) : null,
+
+                // Configura um parâmetro de saída.
+                // BIND_OUT indica que o Oracle devolverá o ID gerado.
+                id: {
+                    dir: oracledb.BIND_OUT,
+                    type: oracledb.NUMBER
+                }
+            },
+            // Desativa a confirmação automática para controlar a transação manualmente.
+            { autoCommit: false }
+        );
+
+        // Recupera o ID da demanda que acabou de ser cadastrada no Oracle.
+        const id = (resultado.outBinds as any).id[0];
+
+        // Registra no histórico que a demanda foi criada com status "Aberta".
+        // O valor anterior é null porque a demanda ainda não possuía status.
+        await registrarHistorico(
+            conexao,
+            id,
+            usuarioIdNumero,
+            "status",
+            null,
+            "Aberta"
+        );
+
+        // Confirma as operações realizadas na transação.
+        // A demanda e seu registro no histórico são salvos definitivamente.
+        await conexao.commit();
+
+        // Consulta novamente a demanda para recuperar seus dados completos,
+        // incluindo o nome do projeto e o nome do responsável.
+        const novaDemanda = await buscarDemanda(conexao, id);
+
+        // Retorna HTTP 201 (criado) e os dados da nova demanda.
+        return res.status(201).json({
+            mensagem: "Demanda cadastrada com sucesso.",
+            demanda: novaDemanda
+        });
+
+    } catch (erro) {
+        // Se ocorrer algum erro, desfaz as operações ainda não confirmadas.
+        // rollback() evita que a demanda seja salva parcialmente.
+        if (conexao) {
+            await conexao.rollback();
+        }
+
+        // Exibe no terminal os detalhes do erro ocorrido.
+        console.error("Erro ao cadastrar demanda:", erro);
+
+        // Retorna HTTP 500, indicando um erro interno no servidor.
+        return res.status(500).json({
+            mensagem: "Erro ao cadastrar demanda."
+        });
+
+    } finally {
+        // Fecha a conexão com o banco de dados,
+        // independentemente de o cadastro ter sido concluído ou apresentar erro.
+        if (conexao) {
+            await conexao.close();
+        }
+    }
+});
+
 
 // ============================================================
 // CONSULTAR UMA DEMANDA
@@ -57,7 +767,7 @@ router.get("/demandas/:id", async (req, res) => {
 
 // ============================================================
 // LISTAR COMENTÁRIOS DE UMA DEMANDA
-// AUTORIA: Gabriel Castro
+// AUTORIA: Júlia Guarnieri
 // ROTA: GET /demandas/:id/comentarios
 // ============================================================
 
