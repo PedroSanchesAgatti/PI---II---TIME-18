@@ -1,33 +1,68 @@
+<!--
+    Projeto Integrador II - Engenharia de Software - 2026
+    Time: 18
+    Arquivo: Detalhes-demanda.html
+    Autora: Larissa Quito
+    Tela: Listagem das Demandas.
+ -->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+
+    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Listagem de Demandas</title>
-    <!--Autor: Larissa Quito-->
+    
     <link rel="stylesheet" href="css/style.css">
+
+    
     <link rel="stylesheet" href="css/demandas.css">
+
+    
     <!-- Autenticação feita por Pedro Henrique Sanches -->
     <script src="js/auth.js" defer></script>
+
+    
     <script src="js/demandas.js" defer></script>
+
 </head>
+
 <body>
+
+    <!-- Cabeçalho principal do sistema -->
     <header class="cabecalho">
-        <div class="logo"><h1>Sistema de Demandas</h1></div>
+
+        <!-- Nome da aplicação -->
+        <div class="logo">
+            <h1>Sistema de Demandas</h1>
+        </div>
+
+        <!-- Menu de navegação principal -->
         <nav class="menu">
             <a href="login.html">Login</a>
             <a href="dashboard.html">Dashboard</a>
             <a href="demandas.html">Demandas</a>
             <a href="cadastro-demanda.html">Nova Demanda</a>
         </nav>
+
     </header>
 
+    <!-- Conteúdo principal da página -->
     <main class="conteudo">
+
+        <!-- Título da funcionalidade -->
         <h2>Listagem de Demandas</h2>
 
+        <!-- Área de filtros para pesquisa das demandas -->
         <section class="filtros">
+
+            <!-- Filtro por status -->
             <div class="campo">
+
                 <label for="status">Status</label>
+
                 <select id="status">
                     <option value="">Todos</option>
                     <option value="Aberta">Aberta</option>
@@ -36,11 +71,17 @@
                     <option value="Concluída">Concluída</option>
                     <option value="Cancelada">Cancelada</option>
                 </select>
+
+                <!-- Área destinada à exibição de mensagens de validação -->
                 <div id="erroStatus" class="text-danger small"></div>
+
             </div>
 
+            <!-- Filtro por prioridade -->
             <div class="campo">
+
                 <label for="prioridade">Prioridade</label>
+
                 <select id="prioridade">
                     <option value="">Todas</option>
                     <option value="Crítica">Crítica</option>
@@ -48,11 +89,17 @@
                     <option value="Média">Média</option>
                     <option value="Baixa">Baixa</option>
                 </select>
+
+                <!-- Exibição de possíveis erros relacionados ao filtro -->
                 <div id="erroPrioridade" class="text-danger small"></div>
+
             </div>
 
+            <!-- Filtro por tipo de demanda -->
             <div class="campo">
+
                 <label for="tipo">Tipo</label>
+
                 <select id="tipo">
                     <option value="">Todos</option>
                     <option value="Tarefa">Tarefa</option>
@@ -60,39 +107,67 @@
                     <option value="Melhoria">Melhoria</option>
                     <option value="Documentação">Documentação</option>
                 </select>
+
             </div>
 
+            <!-- Campo de busca textual -->
             <div class="campo">
+
                 <label for="busca">Buscar</label>
-                <input id="busca" type="text" placeholder="Buscar por título ou descrição">
+
+                <input
+                    id="busca"
+                    type="text"
+                    placeholder="Buscar por título ou descrição"
+                >
+
+                <!-- Mensagens de erro relacionadas à busca -->
                 <div id="erroBusca" class="text-danger small"></div>
+
             </div>
 
+            <!-- Critério utilizado para ordenação dos registros -->
             <div class="campo">
+
                 <label for="ordenarPor">Ordenar por</label>
+
                 <select id="ordenarPor">
                     <option value="dataCriacao">Data de criação</option>
                     <option value="prazo">Prazo</option>
                     <option value="prioridade">Prioridade</option>
                     <option value="status">Status</option>
                 </select>
+
             </div>
 
+            <!-- Define se a ordenação será crescente ou decrescente -->
             <div class="campo">
+
                 <label for="ordem">Ordem</label>
+
                 <select id="ordem">
                     <option value="desc">Decrescente</option>
                     <option value="asc">Crescente</option>
                 </select>
+
             </div>
 
-            <button class="botao botao-salvar" id="botao-filtrar">Filtrar</button>
+            <!-- Aciona a aplicação dos filtros selecionados -->
+            <button class="botao botao-salvar" id="botao-filtrar">
+                Filtrar
+            </button>
+
         </section>
 
+        <!-- Área para mensagens de status da listagem -->
         <p id="mensagem-lista" role="status" aria-live="polite"></p>
 
+        <!-- Seção responsável por exibir as demandas encontradas -->
         <section class="lista-demandas">
+
             <table>
+
+                <!-- Cabeçalho da tabela -->
                 <thead>
                     <tr>
                         <th>Título</th>
@@ -106,9 +181,15 @@
                         <th>Ações</th>
                     </tr>
                 </thead>
+
+                <!-- Corpo da tabela preenchido dinamicamente pelo JavaScript -->
                 <tbody id="tabela-demandas"></tbody>
+
             </table>
+
         </section>
+
     </main>
+
 </body>
 </html>

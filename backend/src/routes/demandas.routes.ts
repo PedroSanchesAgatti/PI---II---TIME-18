@@ -2,7 +2,7 @@
 /*
     Projeto Integrador II - Engenharia de Software - 2026
     Arquivo: demandas.routes.ts
-
+    Autoria primeira versão: Larissa
     Rotas:
     GET    /demandas
     POST   /demandas
